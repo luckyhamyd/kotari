@@ -162,13 +162,14 @@ nav a[aria-current=page]{background:rgba(255,255,255,.12);color:#fff}
       <div>
         <h2>Got a spare room?</h2>
         <p>Families, guesthouses and apartment owners can list for free. Set your own nightly rate in MVR, see every request in one place and keep your calendar up to date.</p>
-        <a class="btn" href="#list">List your room</a>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="https://docs.google.com/forms/d/e/1FAIpQLSeo6I_dBxs54G0XeLez-Zxf6XKoUZBEwVAu06VJWbjJgIPfiA/viewform" target="_blank" rel="noopener">Register your room</a><a class="btn ghost" href="#list" style="color:#fff;border-color:rgba(255,255,255,.4)">Try the listing form</a></div>
+        <p style="font-size:14px;margin:10px 0 0">Takes about 3 minutes. The registration form opens in Google Forms, and our team follows up on WhatsApp.</p>
       </div>
       <ul>
-        <li>Requests reach you instantly, with the guest’s WhatsApp</li>
+        <li>Bookings reach you instantly, with the guest’s WhatsApp</li>
         <li>Every booking is paid up front, so no more no-shows</li>
         <li>Kotari collects the payment and pays you out after check-in</li>
-        <li>Accept or decline in one tap</li>
+        <li>Kotari checks every payment before you’re notified</li>
         <li>Booked nights close on your calendar automatically</li>
         <li>You see expected earnings for the month ahead</li>
       </ul>
@@ -290,7 +291,8 @@ nav a[aria-current=page]{background:rgba(255,255,255,.12);color:#fff}
 @media(max-width:860px){.lf{grid-template-columns:minmax(0,1fr)}.prev{position:static}}
 </style>
 <main id="v-list" class="hide"><div class="wrap view">
-  <div class="vh"><div><h1>List your room</h1><p class="muted">Free to list. Guests find you by island and ward and pay in full when they book. Kotari pays you out to your bank account.</p></div></div>
+  <div class="vh"><div><h1>List your room</h1><p class="muted">Free to list. Guests find you by island and ward and pay in full when they book. Kotari pays you out to your bank account.</p></div><a class="btn" href="https://docs.google.com/forms/d/e/1FAIpQLSeo6I_dBxs54G0XeLez-Zxf6XKoUZBEwVAu06VJWbjJgIPfiA/viewform" target="_blank" rel="noopener">Register with our team</a></div>
+  <p class="muted" style="margin:-8px 0 20px;font-size:15px">Ready to list for real? Use <b>Register with our team</b> and we’ll set your listing up with you. The form below shows how listings will work in the app.</p>
   <div class="lf">
     <form class="lform" id="lform">
       <label class="fld">Listing title<input id="l-title" maxlength="60" placeholder="e.g. Bright room with balcony near the harbour" required></label>
