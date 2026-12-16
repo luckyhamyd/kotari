@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kotari — local rooms by the night</title>
+<meta name="claude:search" content="Kotari is a Maldives room-rental booking site for Maldivians, searchable by island and ward: rooms in family homes, guesthouses and apartments rented by the night, priced in MVR. Visitors search by island and dates, open a room to see its availability calendar and price, and send a booking request that appears instantly in the owner's dashboard. Styled like a small Airbnb-style marketplace with illustrated island and room pictures in lagoon turquoise and deep ocean blue.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06202b);--ink:light-dark(#0b2530,#e6f3f5);--mute:light-dark(#4b6570,#9bb7bf);--sea:light-dark(#073f56,#041821);--lag:#14aebd;--lagd:light-dark(#0b8a97,#3fd0dd);--sand:light-dark(#f5efe1,#0b2a35);--card:light-dark(#ffffff,#0b2a36);--line:light-dark(#dde6e9,#1c3f4b);--coral:#ff5a3c;--coralink:light-dark(#d23d20,#ff8064)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0;font-weight:600}h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,36px)}h3{font-size:18px;line-height:1.25}
+a{color:inherit}.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--lag);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:0;background:var(--coral);color:#fff;font-weight:600;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.fld{display:grid;gap:4px;font-size:14px;color:var(--mute)}.fld input,.fld select,.fld textarea{min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.muted{color:var(--mute)}.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--sea);color:#fff;position:sticky;top:0;z-index:20}
+header .wrap{display:flex;align-items:center;gap:16px;min-height:64px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:22px;text-decoration:none;margin-right:auto}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{text-decoration:none;padding:10px 14px;border-radius:999px;font-weight:500;color:#d6eef2;position:relative}
+nav a[aria-current=page]{background:rgba(255,255,255,.12);color:#fff}
+.badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--coral);color:#fff;font-size:12px;font-weight:700}
+@media(max-width:720px){header .wrap{padding-block:8px}nav{width:100%;overflow-x:auto;flex-wrap:nowrap}nav a{flex:none;padding:8px 12px}}
+</style>
+<header>
+  <div class="wrap">
+    <a class="logo" href="#explore">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#14aebd"/><path d="M7 19l9-8 9 8v7H7z" fill="#fff"/><rect x="14" y="20" width="4" height="6" fill="#ff5a3c"/></svg>
+      Kotari
+    </a>
+    <nav>
+      <a href="#explore" data-nav="explore">Explore</a>
+      <a href="#trips" data-nav="trips">My bookings</a>
+      <a href="#owner" data-nav="owner">Owner dashboard<span class="badge hide" id="obadge">0</span></a>
+      <a href="#list" data-nav="list">List your room</a>
+    </nav>
+  </div>
+</header>
+
+<main id="v-explore">
+<style>
+.hero{background:var(--sea);color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;align-items:center;padding-block:40px 56px}
+.hero p{color:#cfe9ee;font-size:18px;max-width:30em;margin:14px 0 24px}
+.hero-art{border-radius:24px;overflow:hidden;aspect-ratio:16/11;background:#9fe0e6}
+.hero-art svg{width:100%;height:100%;display:block}
+.search{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;background:var(--card);color:var(--ink);padding:14px;border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.search .full{grid-column:1/-1}
+.pop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px;color:#cfe9ee;font-size:15px}
+.pop button{min-height:36px;padding:0 14px;border-radius:999px;border:1.5px solid rgba(255,255,255,.35);background:transparent;color:#fff}
+.pop button:hover{background:rgba(255,255,255,.12)}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr);padding-block:28px 36px}.hero-art{order:-1;aspect-ratio:16/8}}
+</style>
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <h1>A room for the night, on any island</h1>
+      <p>Coming to Malé for a hospital visit, or to Addu for a wedding? Find a room in a family home, a guesthouse or a whole apartment, by island and ward. You see the price and free dates up front, chat with the owner on WhatsApp, and pay in advance by transfer or on arrival.</p>
+      <form class="search" id="sform">
+        <label class="fld">Island
+          <select id="s-island"><option value="">All islands</option></select>
+        </label>
+        <label class="fld">Ward
+          <select id="s-ward" disabled><option value="">All wards</option></select>
+        </label>
+        <label class="fld">Check-in<input type="date" id="s-ci"></label>
+        <label class="fld">Check-out<input type="date" id="s-co"></label>
+        <label class="fld">Guests
+          <select id="s-g"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+        </label>
+        <div class="fld" style="align-self:end"><button class="btn" type="submit">Search rooms</button></div>
+      </form>
+      <div class="pop" id="pop"><span>Popular:</span></div>
+    </div>
+    <div class="hero-art" id="heroart"></div>
+  </div>
+</section>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-block:28px 8px}
+.chip{min-height:40px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar .sp{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bar select{min-height:40px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);padding:0 14px}
+.price-f{display:flex;align-items:center;gap:8px;font-size:14px}
+.price-f input{accent-color:var(--lag);width:140px}
+.rescount{font-size:15px;color:var(--mute);padding-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:22px;padding-bottom:56px}
+.card{display:block;text-decoration:none;border-radius:18px;overflow:hidden;background:var(--card);border:1px solid var(--line);transition:transform .15s}
+.card:hover{transform:translateY(-3px)}
+.ph{aspect-ratio:4/3;position:relative;background:var(--sand)}.ph svg{width:100%;height:100%;display:block}
+.ph .tag{position:absolute;top:12px;left:12px}
+.tag{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:600;background:#fff;color:#073f56}
+.tag.new{background:var(--coral);color:#fff}
+.cb{padding:14px 16px 16px;display:grid;gap:6px}
+.meta{font-size:14px;color:var(--mute)}
+.pr{font-size:15px}.pr b{font-size:18px}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden}.seg button{min-height:40px;padding:0 16px;border:0;background:var(--card);font-weight:500}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.mapv{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:28px;align-items:start;padding-bottom:56px}
+.mapbox{position:sticky;top:84px;background:light-dark(#dff4f7,#0a3443);border-radius:20px;padding:10px}
+.mapbox svg{width:100%;height:auto;max-height:calc(100vh - 140px);display:block;margin:auto}
+#map .pin{cursor:pointer}#map .pin circle{transition:r .15s}#map .pin:hover circle.dot,#map .pin.on circle.dot{fill:var(--coral)}
+#map text{font-family:Outfit,sans-serif}.reef{fill:light-dark(#bfeaf0,#0f4a5c)}
+.maphead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+.locmap{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px;align-items:center;padding:14px;border-radius:16px;background:light-dark(#dff4f7,#0a3443)}
+.locmap svg{width:110px;height:auto}
+@media(max-width:760px){.mapv{grid-template-columns:minmax(0,1fr)}.mapbox{position:static}.mapbox svg{max-height:70vh}}
+.empty{padding:40px;border:2px dashed var(--line);border-radius:18px;text-align:center;color:var(--mute);grid-column:1/-1}
+</style>
+<section class="wrap">
+  <div class="bar" id="typebar">
+    <button class="chip" data-t="all" aria-pressed="true">All stays</button>
+    <button class="chip" data-t="Room in home" aria-pressed="false">Room in a home</button>
+    <button class="chip" data-t="Guesthouse" aria-pressed="false">Guesthouse</button>
+    <button class="chip" data-t="Apartment" aria-pressed="false">Apartment</button>
+    <div class="sp">
+      <div class="seg" role="group" aria-label="View"><button type="button" id="vlist" aria-pressed="true">List</button><button type="button" id="vmap" aria-pressed="false">Map</button></div>
+      <label class="price-f">Up to <b id="maxv">MVR 2,000</b><input type="range" id="maxp" min="500" max="2000" step="50" value="2000"></label>
+      <select id="sort" aria-label="Sort"><option value="price">Lowest price</option><option value="-price">Highest price</option><option value="island">Island A–Z</option></select>
+    </div>
+  </div>
+  <div class="rescount" id="rescount"></div>
+  <div class="mapv hide" id="mapv"><div class="mapbox"><svg id="map" viewBox="0 0 440 880" role="img" aria-label="Map of the Maldives with a pin for each island that has rooms"></svg><p class="muted" style="font-size:13px;margin:6px 0 0">Map not to scale. Tap a pin to see that island’s rooms.</p></div><div><div class="maphead" id="maphead"></div><div class="mgrid" id="mgrid"></div></div></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<style>
+.how{background:var(--sand)}
+.how .wrap{padding-block:56px;display:grid;gap:28px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.step{background:var(--card);border-radius:18px;padding:22px;display:grid;gap:8px;align-content:start}
+.step .n{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--lag);color:#fff;font-weight:700}
+.owners{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:center;background:var(--sea);color:#fff;border-radius:24px;padding:32px}
+.owners p{color:#cfe9ee}
+.owners ul{margin:0;padding-left:20px;color:#e6f6f8}
+@media(max-width:760px){.steps,.owners{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="how">
+  <div class="wrap">
+    <h2>Booking takes three steps</h2>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><h3>Pick a room and dates</h3><p class="muted">The calendar on each room marks booked nights, so you only see dates that are actually free.</p></div>
+      <div class="step"><div class="n">2</div><h3>Send a request</h3><p class="muted">Enter your name and WhatsApp number. The owner is notified straight away and the nights are held while they decide.</p></div>
+      <div class="step"><div class="n">3</div><h3>Pay by transfer or on arrival</h3><p class="muted">The owner accepts from their dashboard. Transfer in advance and tap “I’ve paid” to tell them, or pay when you check in. Anything else, sort it out on WhatsApp.</p></div>
+    </div>
+    <div class="owners">
+      <div>
+        <h2>Got a spare room?</h2>
+        <p>Families, guesthouses and apartment owners can list for free. Set your own nightly rate in MVR, see every request in one place and keep your calendar up to date.</p>
+        <a class="btn" href="#list">List your room</a>
+      </div>
+      <ul>
+        <li>Requests reach you instantly, with the guest’s WhatsApp</li>
+        <li>Guests pay you directly by transfer or on arrival</li>
+        <li>Accept or decline in one tap</li>
+        <li>Booked nights close on your calendar automatically</li>
+        <li>You see expected earnings for the month ahead</li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+
+<style>
+.view{padding-block:28px 64px}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;text-decoration:none;color:var(--mute);font-weight:500}
+.rd{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:36px;align-items:start}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:20px;scrollbar-width:none}
+.gal::-webkit-scrollbar{display:none}
+.gal>div{flex:0 0 100%;scroll-snap-align:start;aspect-ratio:16/10}.gal svg{width:100%;height:100%;display:block}
+.galw{position:relative}
+.galw .gb{position:absolute;top:50%;translate:0 -50%;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:#073f56;font-size:20px}
+.galw .gp{left:12px}.galw .gn{right:12px}
+.gcap{position:absolute;bottom:12px;left:12px;background:rgba(4,24,33,.7);color:#fff;font-size:13px;padding:3px 10px;border-radius:99px}
+.rinfo{display:grid;gap:22px;margin-top:22px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--mute)}
+.host{display:flex;gap:14px;align-items:center;padding:16px;border:1px solid var(--line);border-radius:16px}
+.av{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:20px;color:#fff;flex:none}
+.am{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.am div{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--sand)}
+.am svg{flex:none}
+.rules{margin:0;padding-left:20px;color:var(--mute)}
+.bk{position:sticky;top:84px;border:1px solid var(--line);border-radius:20px;padding:20px;background:var(--card);display:grid;gap:14px;box-shadow:0 8px 28px rgba(7,63,86,.1)}
+.bk .p{font-size:15px}.bk .p b{font-size:26px}
+.cal{display:grid;gap:8px}
+.calh{display:flex;align-items:center;justify-content:space-between}
+.calh button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:transparent}
+.calh button:disabled{opacity:.3}
+.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.cg .dow{font-size:12px;color:var(--mute);padding:4px 0}
+.cg button{aspect-ratio:1;border:0;border-radius:10px;background:transparent;font-size:15px;min-height:36px}
+.cg button.ok:hover{background:var(--sand)}
+.cg button.bk2{text-decoration:line-through;color:var(--mute);background:repeating-linear-gradient(45deg,transparent 0 4px,var(--line) 4px 6px)}
+.cg button.past{color:var(--mute);opacity:.45}
+.cg button.rng{background:color-mix(in srgb,var(--lag) 22%,transparent);border-radius:0}
+.cg button.sel{background:var(--lag);color:#fff;font-weight:700}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mute);flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+.sum{display:grid;gap:6px;padding:12px 0;border-top:1px solid var(--line);font-size:15px}
+.sum div{display:flex;justify-content:space-between;gap:10px}
+.sum .tot{font-weight:700;font-size:17px;padding-top:6px;border-top:1px solid var(--line)}
+.err{color:var(--coralink);font-size:14px;min-height:1em}
+.pay{display:grid;gap:8px}.pay label,.idc{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;color:var(--ink);font-size:15px;line-height:1.35;cursor:pointer}
+.pay label:has(input:checked){border-color:var(--lag);background:color-mix(in srgb,var(--lag) 10%,transparent)}
+.pay input,.idc input{accent-color:var(--lag);width:20px;height:20px;flex:none;margin:1px 0 0}
+.btn.wa{background:#25d366;color:#05301a}.btn.sm{min-height:40px;padding:0 14px;font-size:15px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+@media(max-width:900px){.rd{grid-template-columns:minmax(0,1fr)}.bk{position:static}}
+</style>
+<main id="v-room" class="hide"><div class="wrap view" id="roomview"></div></main>
+
+<style>
+.ovl{position:fixed;inset:0;background:rgba(4,24,33,.6);display:grid;place-items:center;padding:16px;z-index:50}
+.dlg{background:var(--card);border-radius:22px;max-width:520px;width:100%;padding:28px;display:grid;gap:16px;max-height:90vh;overflow:auto}
+.ok-ic{width:56px;height:56px;border-radius:50%;background:var(--lag);display:grid;place-items:center}
+.sms{background:var(--sand);border-radius:16px;padding:14px 16px;display:grid;gap:6px;font-size:15px}
+.sms .from{font-size:13px;color:var(--mute)}
+.ref{font-weight:700;letter-spacing:.02em}
+</style>
+<div class="ovl hide" id="ovl" role="dialog" aria-modal="true"><div class="dlg" id="dlg"></div></div>
+
+<style>
+.st{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:600}
+.st.p-arrival{background:var(--sand);color:var(--ink)}.st.p-due{background:#ffd9d0;color:#8a2410}.st.p-sent{background:#ffe7b3;color:#7a4b00}.st.p-paid{background:#c8f1f4;color:#05535c}
+.paybox{display:grid;gap:6px;width:100%;max-width:340px}.paybox input{min-height:40px;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);flex:1}
+.st.pending{background:#ffe7b3;color:#7a4b00}.st.confirmed{background:#c8f1f4;color:#05535c}.st.declined{background:var(--line);color:var(--mute)}
+.list{display:grid;gap:14px}
+.item{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+.item .th{aspect-ratio:4/3;border-radius:12px;overflow:hidden}.item .th svg{width:100%;height:100%;display:block}
+.item .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.item h3{margin-bottom:4px}
+@media(max-width:640px){.item{grid-template-columns:84px minmax(0,1fr)}.item .acts{grid-column:1/-1;justify-content:flex-start}}
+.vh{display:flex;flex-wrap:wrap;gap:14px;align-items:end;justify-content:space-between;margin-bottom:24px}
+</style>
+<main id="v-trips" class="hide"><div class="wrap view">
+  <div class="vh"><div><h1>My bookings</h1><p class="muted">Requests you have sent from this device and where each one stands.</p></div></div>
+  <div class="list" id="trips"></div>
+</div></main>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:30px}
+.kpi{padding:18px;border-radius:18px;background:var(--sand);display:grid;gap:2px}
+.kpi b{font-size:30px;line-height:1.1}
+.kpi.hot{background:var(--coral);color:#fff}.kpi.hot .muted{color:#ffe3dc}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.occ{display:grid;gap:12px}
+.orow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 48px;gap:12px;align-items:center;font-size:15px}
+.ob{height:12px;border-radius:99px;background:var(--line);overflow:hidden}.ob i{display:block;height:100%;background:var(--lag)}
+.sect{display:grid;gap:14px;margin-bottom:36px}
+.osel{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.osel select{min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:0 12px}
+</style>
+<main id="v-owner" class="hide"><div class="wrap view">
+  <div class="vh">
+    <div><h1>Owner dashboard</h1><p class="muted">New booking requests show up here the moment a guest sends them.</p></div>
+    <label class="osel">Signed in as <select id="osel"></select></label>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="sect"><h2>Booking requests</h2><div class="list" id="reqs"></div></div>
+  <div class="sect"><h2>Your listings: nights booked in the next 30 days</h2><div class="occ" id="occ"></div></div>
+</div></main>
+
+<style>
+.lf{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:36px;align-items:start}
+.lform{display:grid;gap:14px}
+.amc{display:flex;flex-wrap:wrap;gap:8px}
+.amc label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:999px;font-size:15px}
+.amc input{accent-color:var(--lag);width:18px;height:18px}
+.prev{position:sticky;top:84px}
+@media(max-width:860px){.lf{grid-template-columns:minmax(0,1fr)}.prev{position:static}}
+</style>
+<main id="v-list" class="hide"><div class="wrap view">
+  <div class="vh"><div><h1>List your room</h1><p class="muted">Free to list. Guests find you by island and ward, message you on WhatsApp, and pay you directly.</p></div></div>
+  <div class="lf">
+    <form class="lform" id="lform">
+      <label class="fld">Listing title<input id="l-title" maxlength="60" placeholder="e.g. Bright room with balcony near the harbour" required></label>
+      <div class="two">
+        <label class="fld">Type<select id="l-type"><option>Room in home</option><option>Guesthouse</option><option>Apartment</option></select></label>
+        <label class="fld">Island<select id="l-island"></select></label>
+      </div>
+      <label class="fld">Ward<select id="l-ward"></select></label>
+      <div class="two">
+        <label class="fld">Price per night (MVR)<input id="l-price" type="number" min="100" max="20000" step="50" value="800" required></label>
+        <label class="fld">Max guests<select id="l-g"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+      </div>
+      <label class="fld">Bathroom<select id="l-bath"><option>Private</option><option>Shared</option></select></label>
+      <div class="fld">Amenities<div class="amc" id="l-am"></div></div>
+      <label class="fld">Description<textarea id="l-desc" rows="4" maxlength="400" placeholder="What makes your place nice to stay in? How far is it from the jetty or the beach?"></textarea></label>
+      <div class="two">
+        <label class="fld">Your name<input id="l-name" maxlength="40" required></label>
+        <label class="fld">WhatsApp number<input id="l-phone" type="tel" maxlength="20" placeholder="+960" required></label>
+      </div>
+      <div class="two">
+        <label class="fld">Bank for transfers<select id="l-bank"><option>BML</option><option>MIB</option><option>SBI</option><option>CBM</option><option>HBL</option><option>Bank of Ceylon</option></select></label>
+        <label class="fld">Account number<input id="l-acct" inputmode="numeric" maxlength="20" placeholder="Shown to guests who pay by transfer"></label>
+      </div>
+      <div class="err" id="l-err"></div>
+      <div><button class="btn" type="submit">Publish listing</button></div>
+    </form>
+    <div class="prev"><p class="muted" style="margin-top:0">Preview</p><div id="lprev"></div></div>
+  </div>
+</div></main>
+
+<style>
+footer{background:var(--sea);color:#cfe9ee;font-size:14px}
+footer .wrap{padding-block:28px;display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
+.toast{position:fixed;left:50%;bottom:20px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;z-index:60;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.3);font-size:15px}
+</style>
+<footer><div class="wrap">
+  <span><b style="color:#fff">Kotari</b> · rooms by the night, for Maldivians, on every island</span>
+  <span>Demo build: listings, hosts and existing bookings are sample data. <span id="sync">Connecting…</span></span>
+</div></footer>
+<div class="toast hide" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mvr=n=>'MVR '+Math.round(n).toLocaleString('en-US');
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
+const nights=(a,b)=>{const r=[];for(let x=a;x<b;x=addD(x,1))r.push(x);return r};
+const TODAY=iso(new Date());
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const nice=s=>{const d=parse(s);return d.getDate()+' '+MON[d.getMonth()]};
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+
+const ISLANDS=[
+ ['Malé','Kaafu',['Henveiru','Galolhu','Machchangoalhi','Maafannu']],
+ ['Hulhumalé','Kaafu',['Phase 1','Phase 2']],
+ ['Villimalé','Kaafu',[]],['Maafushi','Kaafu',[]],['Thulusdhoo','Kaafu',[]],['Dhiffushi','Kaafu',[]],
+ ['Ukulhas','Alif Alif',[]],['Dhigurah','Alif Dhaalu',[]],['Fulidhoo','Vaavu',[]],['Kulhudhuffushi','Haa Dhaalu',[]],
+ ['Fuvahmulah','Gnaviyani',['Dhadimagu','Dhiguvaandu','Dhoondigan','Funaadu','Hoadhadu','Maadhadu','Maalegan','Miskimagu']],
+ ['Thinadhoo','Gaafu Dhaalu',[]],
+ ['Addu City','Seenu',['Hithadhoo','Maradhoo','Maradhoo-Feydhoo','Feydhoo','Gan','Hulhudhoo','Meedhoo']]];
+const ATOLL=Object.fromEntries(ISLANDS.map(([i,a])=>[i,a]));
+const WARDS=Object.fromEntries(ISLANDS.map(([i,,w])=>[i,w]));
+const place=r=>(r.ward?r.ward+', ':'')+r.island;
+const waNum=p=>{let d=String(p||'').replace(/\D/g,'');if(d.length===7)d='960'+d;return d};
+const wa=(p,t)=>`https://wa.me/${waNum(p)}?text=${encodeURIComponent(t)}`;
+const WAIC='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.2c0-.1-.2-.2-.5-.3z"/></svg>';
+const AM={ac:'Air conditioning',wifi:'Wi-Fi',hot:'Hot water',kitchen:'Kitchen',sea:'Sea view',breakfast:'Breakfast',pickup:'Jetty pickup',laundry:'Laundry',tv:'TV',parking:'Motorbike parking'};
+
+const OWNERS={
+ o1:{name:'Aishath Rasheed',phone:'+960 7•• ••18',wa:'9600000001',bank:'BML',acct:'7730 •••• ••18',since:'2024',col:'#0b8a97'},
+ o2:{name:'Ibrahim Naseem',phone:'+960 9•• ••42',wa:'9600000002',bank:'MIB',acct:'9010 •••• ••42',since:'2023',col:'#ff5a3c'},
+ o3:{name:'Mariyam Shifa',phone:'+960 7•• ••07',wa:'9600000003',bank:'BML',acct:'7701 •••• ••07',since:'2025',col:'#073f56'},
+ o4:{name:'Ahmed Faisal',phone:'+960 9•• ••63',wa:'9600000004',bank:'BML',acct:'7730 •••• ••63',since:'2024',col:'#c2850a'},
+ o5:{name:'Hawwa Leena',phone:'+960 7•• ••90',wa:'9600000005',bank:'SBI',acct:'1200 •••• ••90',since:'2025',col:'#6b4fd8'},
+ o6:{name:'Mohamed Shiyam',phone:'+960 9•• ••25',wa:'9600000006',bank:'BML',acct:'7701 •••• ••25',since:'2023',col:'#1f7a4d'}};
+
+// pal: wall, blanket, accent, view
+const ROOMS=[
+ {id:'male-henveiru',title:'Sea-facing room in a family home',type:'Room in home',island:'Malé',ward:'Henveiru',price:750,guests:2,bath:'Private',am:['ac','wifi','hot','sea','laundry'],owner:'o1',pal:['#f4e6cf','#14aebd','#ff5a3c'],view:'sea',desc:'Third-floor room on the Henveiru side with a window onto the outer harbour. Ferry terminal is a ten-minute walk and there are cafés and shops right below.'},
+ {id:'male-maafannu',title:'Compact room near the fish market',type:'Room in home',island:'Malé',ward:'Maafannu',price:550,guests:1,bath:'Shared',am:['ac','wifi','hot'],owner:'o1',pal:['#dcebe9','#f2a541','#073f56'],view:'street',desc:'A simple, clean single for a night or two in town: handy for hospital visits, offices and the airport ferry. You share the bathroom with one other room.'},
+ {id:'hulhumale-p2',title:'Two-bedroom apartment in Phase 2',type:'Apartment',island:'Hulhumalé',ward:'Phase 2',price:1650,guests:5,bath:'Private',am:['ac','wifi','hot','kitchen','tv','parking','laundry'],owner:'o2',pal:['#e9eef2','#ff5a3c','#14aebd'],view:'city',desc:'Whole apartment with two bedrooms, a full kitchen and a washer, so it suits families from the atolls who are in town for hospital appointments, exams or school events. Bus stop outside.'},
+ {id:'hulhumale-beach',title:'Room one street back from the beach',type:'Guesthouse',island:'Hulhumalé',ward:'Phase 1',price:950,guests:2,bath:'Private',am:['ac','wifi','hot','breakfast','sea'],owner:'o2',pal:['#fbe9de','#0b8a97','#ff5a3c'],view:'sea',desc:'Small guesthouse in Phase 1. Breakfast is on the rooftop and the beach is a two-minute walk away. Handy for an early flight from Velana.'},
+ {id:'villimale-garden',title:'Quiet garden room in Villimalé',type:'Room in home',island:'Villimalé',price:650,guests:2,bath:'Private',am:['ac','wifi','hot','laundry'],owner:'o3',pal:['#e4f0de','#c2850a','#1f7a4d'],view:'garden',desc:'Ground-floor room opening onto a shaded garden with breadfruit and banana trees. Villimalé has no cars, so it is quiet at night, and the Malé ferry runs often.'},
+ {id:'maafushi-double',title:'Guesthouse double near the beach',type:'Guesthouse',island:'Maafushi',price:1100,guests:2,bath:'Private',am:['ac','wifi','hot','breakfast','pickup'],owner:'o4',pal:['#fff1d6','#14aebd','#ff5a3c'],view:'sea',desc:'Bright double room with breakfast, good for a family weekend away from Malé. The host meets you at the jetty and can arrange picnic-island and sandbank trips.'},
+ {id:'thulusdhoo-surf',title:'Surfers’ room near the break',type:'Guesthouse',island:'Thulusdhoo',price:1000,guests:2,bath:'Private',am:['ac','wifi','hot','breakfast','laundry'],owner:'o4',pal:['#dff3f5','#f2a541','#073f56'],view:'sea',desc:'A room with board racks and an outdoor shower, a short walk from the reef break. The host will check tides and organise boat trips.'},
+ {id:'dhiffushi-family',title:'Family room with island breakfast',type:'Guesthouse',island:'Dhiffushi',price:1250,guests:4,bath:'Private',am:['ac','wifi','hot','breakfast','pickup','sea'],owner:'o5',pal:['#f7e3ea','#0b8a97','#c2850a'],view:'sea',desc:'Large room with a double and two singles. Breakfast is mas huni and roshi served under the trees.'},
+ {id:'ukulhas-twin',title:'Twin room two minutes from the beach',type:'Guesthouse',island:'Ukulhas',price:900,guests:2,bath:'Private',am:['ac','wifi','hot','breakfast'],owner:'o5',pal:['#e8f1f8','#ff5a3c','#14aebd'],view:'garden',desc:'Tidy twin room on one of the cleanest islands in the country. The beach is close and the speedboat from Malé takes about an hour and a half.'},
+ {id:'fulidhoo-home',title:'Room in a fisherman’s house',type:'Room in home',island:'Fulidhoo',price:600,guests:2,bath:'Shared',am:['wifi','hot','breakfast'],owner:'o6',pal:['#f2ead8','#14aebd','#073f56'],view:'sea',desc:'Stay with a fishing family on a small Vaavu island. There is a fan and a sea breeze in place of AC, and you can join the evening catch if you like.'},
+ {id:'dhigurah-long',title:'Guesthouse room on the long beach',type:'Guesthouse',island:'Dhigurah',price:1200,guests:3,bath:'Private',am:['ac','wifi','hot','breakfast','sea','pickup'],owner:'o3',pal:['#fff4e0','#0b8a97','#ff5a3c'],view:'sea',desc:'Close to the island’s long sandbar beach. Whale-shark trips leave from just offshore.'},
+ {id:'hithadhoo-apt',title:'Apartment in Hithadhoo',type:'Apartment',island:'Addu City',ward:'Hithadhoo',price:1100,guests:4,bath:'Private',am:['ac','wifi','hot','kitchen','tv','parking'],owner:'o6',pal:['#e6efe9','#c2850a','#0b8a97'],view:'city',desc:'One-bedroom flat with a sofa bed and a full kitchen. You can drive the link road to Gan, and there are shops and the city hospital nearby.'},
+ {id:'feydhoo-room',title:'Room near Gan airport',type:'Room in home',island:'Addu City',ward:'Feydhoo',price:700,guests:2,bath:'Private',am:['ac','wifi','hot','parking'],owner:'o6',pal:['#f4e9df','#14aebd','#ff5a3c'],view:'garden',desc:'Handy for early flights. The airport is a five-minute drive and the host can arrange a lift.'},
+ {id:'fuvahmulah-thoondu',title:'Room near Thoondu beach',type:'Guesthouse',island:'Fuvahmulah',ward:'Dhadimagu',price:850,guests:2,bath:'Private',am:['ac','wifi','hot','breakfast','parking'],owner:'o1',pal:['#ecf3e4','#ff5a3c','#073f56'],view:'garden',desc:'Guesthouse room on the north side of the island, close to the white-pebble beach and the lakes. You can rent a scooter here.'},
+ {id:'kulhudhuffushi-harbour',title:'City room by the harbour',type:'Room in home',island:'Kulhudhuffushi',price:600,guests:2,bath:'Private',am:['ac','wifi','hot','tv'],owner:'o2',pal:['#e9e6f4','#14aebd','#c2850a'],view:'street',desc:'Comfortable room in the north’s main city, a short walk from the harbour, the regional hospital and the market.'},
+ {id:'male-galolhu',title:'Room near the Galolhu stadium',type:'Room in home',island:'Malé',ward:'Galolhu',price:650,guests:2,bath:'Private',am:['ac','wifi','hot','tv'],owner:'o3',pal:['#efe4f4','#0b8a97','#ff5a3c'],view:'street',desc:'Family flat in Galolhu with a private room and bathroom. Schools, the stadium and the IGMH area are within walking distance.'},
+ {id:'male-machchangoalhi',title:'Furnished one-bedroom flat',type:'Apartment',island:'Malé',ward:'Machchangoalhi',price:1400,guests:4,bath:'Private',am:['ac','wifi','hot','kitchen','tv','laundry'],owner:'o4',pal:['#e3eef4','#f2a541','#073f56'],view:'city',desc:'Whole flat on Majeedhee Magu side with a bedroom, a sofa bed and a kitchen. It is good for a family of four in town for a week of appointments.'},
+ {id:'hulhumale-p2-room',title:'Room in a family flat',type:'Room in home',island:'Hulhumalé',ward:'Phase 2',price:700,guests:2,bath:'Private',am:['ac','wifi','hot','laundry'],owner:'o5',pal:['#e9f4ec','#ff5a3c','#0b8a97'],view:'city',desc:'Quiet room with its own bathroom in a Phase 2 tower. There is a bus to Malé and the airport at the corner.'},
+ {id:'addu-maradhoo',title:'Room in a family home',type:'Room in home',island:'Addu City',ward:'Maradhoo',price:600,guests:2,bath:'Private',am:['ac','wifi','hot','breakfast'],owner:'o6',pal:['#f6eadb','#14aebd','#c2850a'],view:'garden',desc:'Friendly home on the link road with breakfast included. Hithadhoo’s shops and the regional hospital are a short ride away.'},
+ {id:'addu-gan',title:'Guesthouse room near the Gan link road',type:'Guesthouse',island:'Addu City',ward:'Gan',price:950,guests:3,bath:'Private',am:['ac','wifi','hot','breakfast','pickup','sea'],owner:'o4',pal:['#fff1d6','#0b8a97','#ff5a3c'],view:'sea',desc:'Five minutes from Gan airport, with airport pickup included. Good for work trips to the south.'},
+ {id:'addu-meedhoo',title:'Simple room in Meedhoo',type:'Room in home',island:'Addu City',ward:'Meedhoo',price:500,guests:2,bath:'Shared',am:['wifi','hot','parking'],owner:'o6',pal:['#ebe9dc','#ff5a3c','#073f56'],view:'garden',desc:'Budget room for a family visit or a wedding in Meedhoo. There is a fan and a shared bathroom, and the beach is close by.'},
+ {id:'fuvahmulah-funaadu',title:'Apartment near the harbour',type:'Apartment',island:'Fuvahmulah',ward:'Funaadu',price:1000,guests:4,bath:'Private',am:['ac','wifi','hot','kitchen','parking'],owner:'o1',pal:['#e4f0f6','#c2850a','#0b8a97'],view:'city',desc:'Two-room apartment a short walk from the harbour and the airport road. It has a kitchen and space to park a scooter.'},
+ {id:'thinadhoo-family',title:'Family apartment by the harbour',type:'Apartment',island:'Thinadhoo',price:1300,guests:6,bath:'Private',am:['ac','wifi','hot','kitchen','tv','laundry','parking'],owner:'o5',pal:['#fbefe6','#0b8a97','#ff5a3c'],view:'sea',desc:'Two bedrooms and a living room facing the harbour. It suits big families visiting for weddings and events.'}];
+
+/* ---------- illustration ---------- */
+function palm(x,y,s=1){return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0 C4 -30 2 -60 10 -90" stroke="#8a5a2b" stroke-width="7" fill="none" stroke-linecap="round"/><g fill="#2f9a5a"><path d="M10 -90 C-10 -100 -35 -90 -45 -75 C-25 -88 -8 -88 10 -90Z"/><path d="M10 -90 C30 -104 55 -98 64 -84 C44 -94 28 -92 10 -90Z"/><path d="M10 -90 C0 -115 15 -130 30 -130 C18 -118 14 -104 10 -90Z"/><path d="M10 -90 C-15 -112 -38 -108 -48 -98 C-28 -102 -10 -98 10 -90Z"/><path d="M10 -90 C35 -84 50 -66 52 -52 C40 -68 26 -80 10 -90Z"/></g></g>`}
+function dhoni(x,y,c='#ff5a3c'){return `<g transform="translate(${x} ${y})"><path d="M-40 0 H40 L30 12 H-30Z" fill="#fff"/><path d="M-40 0 H40 L38 4 H-38Z" fill="${c}"/><path d="M-36 0 C-44 -6 -46 -14 -42 -20" stroke="#fff" stroke-width="4" fill="none"/><rect x="-14" y="-12" width="26" height="12" fill="#f3e2c3"/><rect x="-14" y="-14" width="28" height="4" fill="${c}"/></g>`}
+function seaBands(y,w){return `<rect y="${y}" width="${w}" height="400" fill="#0f6f8c"/><rect y="${y}" width="${w}" height="26" fill="#2ec4cf"/><rect y="${y+26}" width="${w}" height="22" fill="#1aa3b6"/>`}
+function art(r,k){
+ const[wall,blanket,acc]=r.pal;
+ if(k==='house'){
+  return `<svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Outside of the house"><rect width="400" height="250" fill="#9fe0f0"/><circle cx="330" cy="50" r="22" fill="#fff3b8"/>${seaBands(150,400)}<rect y="170" width="400" height="80" fill="#f6ecd6"/>
+  <rect x="90" y="70" width="200" height="120" fill="${wall}"/><rect x="80" y="62" width="220" height="12" fill="${acc}"/>
+  <rect x="${r.type==='Apartment'?110:180}" y="120" width="34" height="70" fill="${blanket}"/>
+  ${[0,1,2].map(i=>`<rect x="${110+i*60}" y="84" width="38" height="26" fill="#bfe9f2" stroke="#fff" stroke-width="3"/>`).join('')}
+  ${r.type==='Apartment'?`<rect x="90" y="30" width="200" height="40" fill="${wall}" opacity=".85"/>${[0,1,2].map(i=>`<rect x="${110+i*60}" y="38" width="38" height="22" fill="#bfe9f2" stroke="#fff" stroke-width="3"/>`).join('')}`:''}
+  <rect x="200" y="140" width="70" height="30" fill="#fff" opacity=".9"/><text x="235" y="160" text-anchor="middle" font-family="Outfit,sans-serif" font-size="11" fill="#073f56">${esc(r.island.split(',')[0])}</text>
+  ${palm(40,200,1)}${palm(340,205,.85)}</svg>`}
+ if(k==='view'){
+  return `<svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Nearby lagoon"><rect width="400" height="250" fill="#ffd9a8"/><rect width="400" height="90" fill="#ffc68a"/><circle cx="90" cy="96" r="26" fill="#fff1c9"/>${seaBands(110,400)}
+  <ellipse cx="280" cy="128" rx="80" ry="10" fill="#f8efd8"/>${palm(250,128,.5)}${palm(290,128,.6)}${palm(320,128,.45)}${dhoni(130,160,acc)}
+  <path d="M0 230 Q100 205 200 222 T400 215 V250 H0Z" fill="#f6ecd6"/></svg>`}
+ const win=r.view==='sea'?`<rect x="252" y="52" width="106" height="88" fill="#9fe0f0"/><rect x="252" y="100" width="106" height="40" fill="#1aa3b6"/><rect x="252" y="100" width="106" height="10" fill="#2ec4cf"/><ellipse cx="320" cy="100" rx="22" ry="4" fill="#f8efd8"/>`
+  :r.view==='garden'?`<rect x="252" y="52" width="106" height="88" fill="#bfe9f2"/><circle cx="275" cy="120" r="28" fill="#3aa86b"/><circle cx="330" cy="112" r="34" fill="#2f9a5a"/><circle cx="300" cy="140" r="20" fill="#4bbf7a"/>`
+  :r.view==='city'?`<rect x="252" y="52" width="106" height="88" fill="#a9dff0"/><rect x="258" y="80" width="26" height="60" fill="#fff"/><rect x="290" y="66" width="30" height="74" fill="#e8d7f0"/><rect x="326" y="90" width="28" height="50" fill="#ffe0c2"/>`
+  :`<rect x="252" y="52" width="106" height="88" fill="#bfe9f2"/><rect x="252" y="96" width="50" height="44" fill="#f6d6c2"/><rect x="306" y="84" width="52" height="56" fill="#e6f0d0"/>`;
+ return `<svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Bedroom"><rect width="400" height="260" fill="${wall}"/><rect y="196" width="400" height="64" fill="#c99a6b"/><rect y="196" width="400" height="6" fill="#b3855a"/>
+  <rect x="244" y="44" width="122" height="104" rx="4" fill="#fff"/>${win}<rect x="303" y="52" width="4" height="88" fill="#fff"/>
+  <path d="M236 38 h20 v122 c-10 -18 -16 -30 -20 -60z" fill="${acc}" opacity=".85"/>
+  ${r.type==='Apartment'?`<rect x="250" y="168" width="110" height="34" rx="10" fill="${acc}"/><rect x="250" y="156" width="110" height="20" rx="8" fill="${acc}" opacity=".8"/><rect x="262" y="160" width="26" height="18" rx="4" fill="#fff" opacity=".8"/>`:`<rect x="268" y="160" width="46" height="40" rx="4" fill="#8a5a2b"/><rect x="284" y="130" width="14" height="30" fill="#fff3b8"/><path d="M278 130 h26 l-6 -16 h-14z" fill="#fff"/>`}
+  <rect x="26" y="98" width="22" height="108" rx="6" fill="#8a5a2b"/><rect x="40" y="152" width="196" height="54" rx="6" fill="#a8743f"/><rect x="48" y="136" width="186" height="30" rx="10" fill="#fff"/>
+  <ellipse cx="78" cy="136" rx="24" ry="12" fill="#fff" stroke="#e8e2d6" stroke-width="2"/>${r.guests>1?'<ellipse cx="122" cy="136" rx="24" ry="12" fill="#fff" stroke="#e8e2d6" stroke-width="2"/>':''}
+  <rect x="${r.guests>1?150:112}" y="138" width="${r.guests>1?86:124}" height="34" rx="10" fill="${blanket}"/><rect x="${r.guests>1?150:112}" y="138" width="10" height="34" fill="#fff" opacity=".4"/>
+  <rect x="${r.type==='Apartment'?200:340}" y="176" width="26" height="24" rx="4" fill="#fff"/><path d="M${r.type==='Apartment'?213:353} 176 c-14 -20 -8 -36 0 -44 c8 8 14 24 0 44z" fill="#2f9a5a"/></svg>`}
+function hero(){return `<svg viewBox="0 0 640 440" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustration of a Maldivian island with colourful houses and a dhoni in the lagoon">
+ <rect width="640" height="440" fill="#9fe0f0"/><circle cx="520" cy="80" r="40" fill="#fff3b8"/><path d="M60 70 q30 -20 60 0 q30 -16 50 4 h-110z" fill="#fff"/><path d="M330 110 q24 -16 48 0 q22 -12 40 4 h-88z" fill="#fff"/>
+ ${seaBands(250,640)}<rect y="330" width="640" height="110" fill="#0d6584"/>
+ <path d="M80 262 Q320 200 600 262Z" fill="#f8efd8"/>
+ ${[['#ff5a3c',150,200,60],['#fff',215,186,70],['#f2a541',290,196,56],['#14aebd',350,180,64],['#fbe1ea',420,198,58]].map(([c,x,y,w])=>`<rect x="${x}" y="${y}" width="${w}" height="${250-y}" fill="${c}"/><rect x="${x-4}" y="${y-8}" width="${w+8}" height="10" fill="${c==='#fff'?'#073f56':'#fff'}" opacity=".9"/><rect x="${x+12}" y="${y+16}" width="14" height="14" fill="#bfe9f2"/><rect x="${x+w-26}" y="${y+16}" width="14" height="14" fill="#bfe9f2"/>`).join('')}
+ ${palm(120,250,1.05)}${palm(500,252,1.2)}${palm(560,256,.8)}${palm(260,190,.6)}
+ ${dhoni(200,300,'#ff5a3c')}${dhoni(470,350,'#14aebd')}
+ <path d="M0 395 q40 -8 80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0" stroke="#2ec4cf" stroke-width="3" fill="none" opacity=".6"/></svg>`}
+const AMIC={ac:'M4 8h16M4 12h16M8 16l-2 3M12 16v3M16 16l2 3',wifi:'M3 9a13 13 0 0 1 18 0M6 12.5a8 8 0 0 1 12 0M9.5 16a3 3 0 0 1 5 0M12 19h.01',hot:'M8 4c-2 3 2 4 0 7M12 4c-2 3 2 4 0 7M16 4c-2 3 2 4 0 7M5 15h14v3a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z',kitchen:'M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 3c-2 2-2 6 0 8v10',sea:'M2 14c3 0 3-2 6-2s3 2 6 2 3-2 6-2M2 19c3 0 3-2 6-2s3 2 6 2 3-2 6-2M12 3v6M9 6l3-3 3 3',breakfast:'M4 10h14v3a6 6 0 0 1-6 6h-2a6 6 0 0 1-6-6zM18 11h1a2 2 0 0 1 0 4h-1M9 3c-1 2 1 3 0 5M13 3c-1 2 1 3 0 5',pickup:'M3 15h18l-2 4H5zM6 15V9h9l3 6M12 5v4',laundry:'M5 3h14v18H5zM5 7h14M12 15m-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0',tv:'M3 6h18v11H3zM8 21h8M12 17v4',parking:'M6 17a2 2 0 1 0 0 .01M18 17a2 2 0 1 0 0 .01M8 17h8l-3-6H9M13 11l2-4h3'};
+const ic=k=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${AMIC[k]||AMIC.wifi}"/></svg>`;
+
+/* ---------- data store ---------- */
+let db=null, remoteB=new Map(), localB=new Map(Object.entries(ls.get('kotari.localB',{}))), remoteL=new Map(), localL=new Map(Object.entries(ls.get('kotari.localL',{})));
+const mine=new Set(ls.get('kotari.mine',[]));
+const allB=()=>{const m=new Map(remoteB);for(const[k,v]of localB)m.set(k,v);return[...m.values()]};
+const extraL=()=>{const m=new Map(remoteL);for(const[k,v]of localL)m.set(k,v);return[...m.values()].map(l=>({...l,isNew:true,pal:l.pal||['#eef4f2','#14aebd','#ff5a3c'],view:l.view||'garden'}))};
+const rooms=()=>[...ROOMS,...extraL()];
+const roomById=id=>rooms().find(r=>r.id===id);
+const ownerOf=r=>OWNERS[r.owner]||{name:r.ownerName||'Host',phone:r.ownerPhone||'',wa:r.ownerPhone||'',bank:r.bank||'',acct:r.acct||'',since:'2026',col:'#0b8a97'};
+const seededCache={};
+function rng(seed){let a=0;for(const c of seed)a=(a*31+c.charCodeAt(0))|0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function seeded(r){if(seededCache[r.id])return seededCache[r.id];const s=new Set();if(!r.isNew){const R=rng(r.id);let d=TODAY;for(let i=0;i<150;i++){if(R()<.09){const len=1+Math.floor(R()*4);for(let j=0;j<len;j++)s.add(addD(d,j));d=addD(d,len);i+=len}else d=addD(d,1)}}return seededCache[r.id]=s}
+function blocked(r){const s=new Set(seeded(r));for(const b of allB())if(b.room===r.id&&b.status!=='declined')for(const n of nights(b.ci,b.co))s.add(n);return s}
+const freeFor=(r,ci,co)=>{const B=blocked(r);return nights(ci,co).every(n=>!B.has(n))};
+
+async function saveDoc(col,id,data){
+ if(db){try{await db.doc(col+'/'+id).set(data);return true}catch(e){}}
+ const m=col==='bookings'?localB:localL;m.set(id,data);ls.set(col==='bookings'?'kotari.localB':'kotari.localL',Object.fromEntries(m));setSync('local');return false}
+async function updateB(b,f){
+ if(localB.has(b.id)||!db){localB.set(b.id,{...b,...f});ls.set('kotari.localB',Object.fromEntries(localB));refresh();return}
+ try{await db.doc('bookings/'+b.id).update(f)}catch(e){localB.set(b.id,{...b,...f});ls.set('kotari.localB',Object.fromEntries(localB));refresh()}}
+function setSync(m){$('#sync').textContent=m==='live'?'Bookings sync live between devices.':m==='local'?'Bookings are saved on this device only.':'Connecting…'}
+
+/* ---------- toast ---------- */
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.remove('hide');clearTimeout(tt);tt=setTimeout(()=>e.classList.add('hide'),4200)}
+
+/* ---------- explore ---------- */
+const S={island:'',ward:'',ci:'',co:'',g:2,type:'all',max:2000,sort:'price'};
+function fillIslands(){const o=ISLANDS.map(([i,a])=>`<option value="${esc(i)}">${esc(i)} · ${esc(a)}</option>`).join('');$('#s-island').insertAdjacentHTML('beforeend',o);$('#l-island').innerHTML=o;fillWards('#s-ward','',true);fillWards('#l-ward',$('#l-island').value,false);
+ $('#pop').insertAdjacentHTML('beforeend',['Malé','Hulhumalé','Addu City','Fuvahmulah','Maafushi'].map(i=>`<button type="button" data-i="${esc(i)}">${esc(i)}</button>`).join(''))}
+function fillWards(sel,isl,any){const w=WARDS[isl]||[];const e=$(sel);e.innerHTML=(any||!w.length?`<option value="">${w.length?'All wards':'No wards'}</option>`:'')+w.map(x=>`<option>${esc(x)}</option>`).join('');e.disabled=!w.length}
+function card(r){const B=blocked(r);const freeTonight=!B.has(TODAY);
+ let pr=`<b>${mvr(r.price)}</b> <span class="muted">/ night</span>`;
+ if(S.ci&&S.co&&S.co>S.ci){const n=nights(S.ci,S.co).length;pr+=`<div class="muted" style="font-size:14px">${mvr(r.price*n)} for ${n} night${n>1?'s':''}</div>`}
+ return `<a class="card" href="#room-${esc(r.id)}"><div class="ph">${art(r,'room')}${r.isNew?'<span class="tag new">New</span>':freeTonight?'<span class="tag">Free tonight</span>':''}</div>
+ <div class="cb"><div class="meta">${esc(r.type)} · ${esc(place(r))}</div><h3>${esc(r.title)}</h3><div class="meta">Up to ${+r.guests} guest${r.guests>1?'s':''} · ${esc(r.bath)} bathroom</div><div class="pr">${pr}</div></div></a>`}
+function renderGrid(){
+ let L=filtered(false);const dated=S.ci&&S.co&&S.co>S.ci;
+ const k=S.sort.replace('-',''),dir=S.sort[0]==='-'?-1:1;L.sort((a,b)=>(a[k]>b[k]?1:a[k]<b[k]?-1:0)*dir);
+ $('#rescount').textContent=`${L.length} stay${L.length===1?'':'s'}${S.island?' in '+(S.ward?S.ward+', ':'')+S.island:' across the Maldives'}${dated?`, free ${nice(S.ci)} – ${nice(S.co)}`:''}`;
+ if(typeof mapOn!=='undefined'&&mapOn){renderMap();return}
+ $('#grid').innerHTML=L.length?L.map(card).join(''):`<div class="empty">Nothing matches those filters. Try different dates or another island.</div>`}
+
+/* ---------- room ---------- */
+let C={off:0,ci:'',co:'',room:null};
+function roomView(id){
+ const r=roomById(id);const el=$('#roomview');
+ if(!r){el.innerHTML=`<a class="back" href="#explore">← All stays</a><div class="empty">This room is not available. It may have just been unlisted.</div>`;return}
+ const o=ownerOf(r);
+ C={off:0,room:r.id,ci:'',co:''};
+ if(S.ci&&S.co&&S.co>S.ci&&S.ci>=TODAY&&freeFor(r,S.ci,S.co)){C.ci=S.ci;C.co=S.co}
+ const caps=['Bedroom','The house','Nearby'];
+ el.innerHTML=`<a class="back" href="#explore">← All stays</a>
+ <div class="rd"><div>
+  <div class="galw"><div class="gal" id="gal">${['room','house','view'].map((k,i)=>`<div>${art(r,k)}</div>`).join('')}</div>
+   <button class="gb gp" id="gp" aria-label="Previous photo">‹</button><button class="gb gn" id="gn" aria-label="Next photo">›</button><span class="gcap" id="gcap">1 / 3 · Bedroom</span></div>
+  <div class="rinfo">
+   <div><div class="meta">${esc(r.type)} · ${esc(place(r))} · ${esc(ATOLL[r.island]||'')} Atoll</div><h1 style="font-size:clamp(28px,4vw,40px);margin-top:6px">${esc(r.title)}</h1></div>
+   <div class="facts"><span>Up to ${+r.guests} guest${r.guests>1?'s':''}</span><span>${esc(r.bath)} bathroom</span><span>Check-in from 14:00</span><span>Check-out by 12:00</span></div>
+   <div class="host"><div class="av" style="background:${esc(o.col)}">${esc(o.name[0])}</div><div style="flex:1"><b>Hosted by ${esc(o.name)}</b><div class="muted" style="font-size:14px">Host since ${esc(o.since)} · takes ${esc(o.bank||'bank')} transfer or cash on arrival</div></div><a class="btn wa" href="${esc(wa(o.wa||o.phone,`Assalaamu alaikum, I'm asking about "${r.title}" on Kotari.`))}" target="_blank" rel="noopener">${WAIC}Ask on WhatsApp</a></div>
+   <p style="margin:0;font-size:17px">${esc(r.desc||'')}</p>
+   ${locMap(r)}
+   <div><h3 style="margin-bottom:10px">What this place offers</h3><div class="am">${(r.am||[]).map(k=>`<div>${ic(k)}${esc(AM[k]||k)}</div>`).join('')}</div></div>
+   <div><h3 style="margin-bottom:8px">House rules</h3><ul class="rules"><li>Show your Maldivian national ID card at check-in</li><li>No smoking indoors</li><li>Please keep noise down after 23:00</li><li>Free cancellation up to 24 hours before check-in</li></ul></div>
+  </div></div>
+  <aside class="bk" id="bk">
+   <div class="p"><b>${mvr(r.price)}</b> / night</div>
+   <div class="cal" id="cal"></div>
+   <div class="legend"><span><i style="background:var(--lag)"></i>Your dates</span><span><i style="background:repeating-linear-gradient(45deg,transparent 0 3px,var(--line) 3px 5px);border:1px solid var(--line)"></i>Booked</span></div>
+   <div class="two"><label class="fld">Guests<select id="b-g">${Array.from({length:r.guests},(_,i)=>`<option ${i+1===Math.min(S.g,r.guests)?'selected':''}>${i+1}</option>`).join('')}</select></label>
+   <div class="fld">Dates<div id="b-dates" style="min-height:44px;display:flex;align-items:center;color:var(--ink)"></div></div></div>
+   <div class="sum" id="sum"></div>
+   <form id="bform" style="display:grid;gap:10px">
+    <label class="fld">Your name<input id="b-name" maxlength="40" autocomplete="name" required></label>
+    <label class="fld">WhatsApp number<input id="b-phone" type="tel" maxlength="20" placeholder="+960" autocomplete="tel" required></label>
+    <div class="fld">How will you pay?<div class="pay">
+     <label><input type="radio" name="pay" value="transfer" checked><span><b>Pay in advance by bank transfer</b><br><span class="muted">Transfer to the host, then tap “I’ve paid” to let them know</span></span></label>
+     <label><input type="radio" name="pay" value="arrival"><span><b>Pay on arrival</b><br><span class="muted">Cash or transfer when you check in</span></span></label></div></div>
+    <label class="fld">Note to host (optional)<textarea id="b-note" rows="2" maxlength="200" placeholder="Arrival time, ferry, anything they should know"></textarea></label>
+    <label class="idc"><input type="checkbox" id="b-id"><span>I am a Maldivian citizen and will show my national ID card at check-in</span></label>
+    <div class="err" id="b-err"></div>
+    <button class="btn" type="submit" style="width:100%">Request to book</button>
+    <p class="muted" style="font-size:13px;margin:0;text-align:center">Nothing is charged here. The host confirms first.</p>
+   </form>
+  </aside></div>`;
+ const gal=$('#gal');const go=d=>{const w=gal.clientWidth;gal.scrollTo({left:Math.round(gal.scrollLeft/w+d)*w,behavior:'smooth'})};
+ $('#gp').onclick=()=>go(-1);$('#gn').onclick=()=>go(1);
+ gal.addEventListener('scroll',()=>{const i=Math.round(gal.scrollLeft/gal.clientWidth);$('#gcap').textContent=`${i+1} / 3 · ${caps[i]}`},{passive:true});
+ gal.tabIndex=0;gal.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')go(-1);if(e.key==='ArrowRight')go(1)});
+ $('#b-g').onchange=renderSum;
+ $('#bform').onsubmit=e=>{e.preventDefault();book(r)};
+ renderCal();window.scrollTo(0,0)}
+function renderCal(){
+ const r=roomById(C.room);if(!r||!$('#cal'))return;const B=blocked(r);
+ if(C.ci&&C.co&&!freeFor(r,C.ci,C.co)){C.co='';toast('Someone just booked part of those dates. Please pick again.')}
+ const b=parse(TODAY),m=new Date(b.getFullYear(),b.getMonth()+C.off,1),y=m.getFullYear(),mo=m.getMonth(),n=new Date(y,mo+1,0).getDate(),lead=(m.getDay()+6)%7;
+ let h=`<div class="calh"><button id="cp" aria-label="Previous month" ${C.off<=0?'disabled':''}>‹</button><b>${['January','February','March','April','May','June','July','August','September','October','November','December'][mo]} ${y}</b><button id="cn" aria-label="Next month" ${C.off>=5?'disabled':''}>›</button></div><div class="cg">${['Mo','Tu','We','Th','Fr','Sa','Su'].map(d=>`<span class="dow">${d}</span>`).join('')}${'<span></span>'.repeat(lead)}`;
+ for(let d=1;d<=n;d++){const s=iso(new Date(y,mo,d));let c=s<TODAY?'past':B.has(s)?'bk2':'ok';
+  if(s===C.ci||s===C.co)c+=' sel';else if(C.ci&&C.co&&s>C.ci&&s<C.co)c+=' rng';
+  h+=`<button type="button" class="${c}" data-d="${s}" ${s<TODAY?'disabled':''} aria-label="${nice(s)}${B.has(s)?', booked':''}">${d}</button>`}
+ $('#cal').innerHTML=h+'</div>';
+ $('#cp').onclick=()=>{C.off--;renderCal()};$('#cn').onclick=()=>{C.off++;renderCal()};
+ $('#cal').querySelectorAll('[data-d]').forEach(bt=>bt.onclick=()=>pick(bt.dataset.d,B));
+ renderSum()}
+function pick(s,B){
+ $('#b-err').textContent='';
+ if(!C.ci||C.co||s<=C.ci){if(B.has(s)){$('#b-err').textContent='That night is already booked. Pick a free date to check in.';return}C.ci=s;C.co=''}
+ else{if(!nights(C.ci,s).every(x=>!B.has(x))){$('#b-err').textContent='Some nights in that range are booked. Choose an earlier check-out.';return}C.co=s}
+ renderCal()}
+function renderSum(){
+ const r=roomById(C.room);if(!r)return;
+ $('#b-dates').textContent=C.ci?(C.co?`${nice(C.ci)} → ${nice(C.co)}`:`${nice(C.ci)} → pick check-out`):'Tap check-in date';
+ if(C.ci&&C.co){const n=nights(C.ci,C.co).length;$('#sum').innerHTML=`<div><span>${mvr(r.price)} × ${n} night${n>1?'s':''}</span><span>${mvr(r.price*n)}</span></div><div><span>Service fee</span><span>MVR 0</span></div><div class="tot"><span>Total</span><span>${mvr(r.price*n)}</span></div>`}
+ else $('#sum').innerHTML='<div class="muted">Select your dates to see the total.</div>'}
+async function book(r){
+ const name=$('#b-name').value.trim(),phone=$('#b-phone').value.trim(),err=$('#b-err');
+ if(!C.ci||!C.co){err.textContent='Choose a check-in and a check-out date on the calendar.';return}
+ if(!name||phone.replace(/\D/g,'').length<7){err.textContent='Add your name and a WhatsApp number the host can reach.';return}
+ if(!$('#b-id').checked){err.textContent='Kotari is for Maldivians only. Please confirm you will show your national ID card at check-in.';return}
+ if(!freeFor(r,C.ci,C.co)){err.textContent='Those dates were just taken. Please choose others.';renderCal();return}
+ const id='KT'+Date.now().toString(36).slice(-4).toUpperCase()+Math.random().toString(36).slice(2,4).toUpperCase();
+ const n=nights(C.ci,C.co).length,g=+$('#b-g').value;
+ const doc={id,room:r.id,owner:r.owner,guest:name,phone,guests:g,ci:C.ci,co:C.co,nights:n,total:r.price*n,note:$('#b-note').value.trim(),pay:document.querySelector('[name=pay]:checked').value,payStatus:'unpaid',status:'pending',created:Date.now()};
+ const btn=$('#bform button');btn.disabled=true;btn.textContent='Sending…';
+ await saveDoc('bookings',id,doc);
+ mine.add(id);ls.set('kotari.mine',[...mine]);
+ btn.disabled=false;btn.textContent='Request to book';
+ const o=ownerOf(r);
+ const waTxt=`Assalaamu alaikum ${o.name.split(' ')[0]}, I've requested booking ${id} on Kotari: "${r.title}", ${nice(doc.ci)} to ${nice(doc.co)}, ${g} guest${g>1?'s':''}, ${mvr(doc.total)} (${doc.pay==='transfer'?'paying by transfer':'paying on arrival'}). My name is ${name}.`;
+ openDlg(`<div class="ok-ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg></div>
+ <h2>Request sent</h2><p style="margin:0">Booking <span class="ref">${esc(id)}</span> for <b>${esc(r.title)}</b>, ${nice(doc.ci)} to ${nice(doc.co)} (${n} night${n>1?'s':''}), ${mvr(doc.total)}. The nights are on hold until ${esc(o.name.split(' ')[0])} replies.</p>
+ <div class="sms"><span class="from">Notification sent to ${esc(o.name)}</span><span>Kotari: New request ${esc(id)}. ${esc(name)}, ${g} guest${g>1?'s':''}, ${nice(doc.ci)}–${nice(doc.co)} at “${esc(r.title)}”. ${mvr(doc.total)}, ${doc.pay==='transfer'?'pay by transfer':'pay on arrival'}. Open your dashboard to accept or decline.</span></div>
+ ${doc.pay==='transfer'?`<div class="sms" style="background:color-mix(in srgb,var(--lag) 14%,transparent)"><b>Paying by transfer</b><span>Send ${mvr(doc.total)} to ${esc(o.bank||'')} account ${esc(o.acct||'shared by the host on WhatsApp')} (${esc(o.name)}) with reference <b>${esc(id)}</b>. Then open My bookings and tap “I’ve paid” so the host is told.</span></div>`:''}
+ <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn wa" href="${esc(wa(o.wa||o.phone,waTxt))}" target="_blank" rel="noopener">${WAIC}Message host on WhatsApp</a><a class="btn ghost" href="#trips" data-close>My bookings</a><a class="btn ghost" href="#owner" data-close>Owner’s view</a></div>`);
+ C.ci=C.co='';renderCal();$('#bform').reset()}
+function openDlg(h){$('#dlg').innerHTML=h;$('#ovl').classList.remove('hide');$('#dlg').querySelectorAll('[data-close]').forEach(a=>a.addEventListener('click',closeDlg));$('#dlg').querySelector('a,button')?.focus()}
+function closeDlg(){$('#ovl').classList.add('hide')}
+$('#ovl').addEventListener('click',e=>{if(e.target.id==='ovl')closeDlg()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDlg()});
+
+/* ---------- lists ---------- */
+const stLabel={pending:'Waiting for host',confirmed:'Confirmed',declined:'Declined'};
+function payLabel(b){if(b.pay==='arrival')return['arrival','Pay on arrival'];if(b.payStatus==='received')return['paid','Paid · transfer received'];if(b.payStatus==='sent')return['sent','Transfer reported'+(b.payRef?' · ref '+b.payRef:'')];return['due','Transfer not paid yet']}
+function bItem(b,ownerMode){const r=roomById(b.room)||{title:'Removed listing',island:'',pal:['#eee','#ccc','#999'],type:'',guests:1};const o=ownerOf(r);const[pc,pl]=payLabel(b);
+ let acts='';
+ if(ownerMode){
+  if(b.status==='pending')acts+=`<button class="btn sm" data-acc="${esc(b.id)}">Accept</button><button class="btn ghost sm" data-dec="${esc(b.id)}">Decline</button>`;
+  if(b.pay==='transfer'&&b.payStatus==='sent'&&b.status!=='declined')acts+=`<button class="btn sm" data-rcv="${esc(b.id)}">Mark payment received</button>`;
+  acts+=`<a class="btn wa sm" target="_blank" rel="noopener" href="${esc(wa(b.phone,`Assalaamu alaikum ${b.guest}, this is ${o.name} about your Kotari booking ${b.id} (${nice(b.ci)}–${nice(b.co)}).`))}">${WAIC}WhatsApp guest</a>`}
+ else{
+  if(b.pay==='transfer'&&b.payStatus==='unpaid'&&b.status!=='declined')acts+=`<div class="paybox"><span class="muted" style="font-size:14px">Send ${mvr(b.total)} to ${esc(o.bank||'')} ${esc(o.acct||'')} (${esc(o.name)}), reference ${esc(b.id)}</span><div style="display:flex;gap:8px;flex-wrap:wrap"><input placeholder="Transfer reference (optional)" maxlength="40" data-ref="${esc(b.id)}"><button class="btn sm" data-paid="${esc(b.id)}">I’ve paid</button></div></div>`;
+  const t=b.payStatus==='sent'?`Assalaamu alaikum, I've transferred ${mvr(b.total)} for Kotari booking ${b.id}${b.payRef?' (ref '+b.payRef+')':''}. Sending the slip here.`:`Assalaamu alaikum, about my Kotari booking ${b.id} (${nice(b.ci)}–${nice(b.co)}).`;
+  acts+=`<a class="btn wa sm" target="_blank" rel="noopener" href="${esc(wa(o.wa||o.phone,t))}">${WAIC}${b.payStatus==='sent'?'Send slip on WhatsApp':'WhatsApp host'}</a><a class="btn ghost sm" href="#room-${esc(b.room)}">View room</a>`}
+ return `<div class="item"><div class="th">${art(r,'room')}</div><div><h3>${esc(ownerMode?b.guest:r.title)}</h3>
+ <div class="meta">${ownerMode?esc(r.title)+' · ':esc(place(r))+' · '}${nice(b.ci)} → ${nice(b.co)} · ${+b.nights} night${b.nights>1?'s':''} · ${+b.guests} guest${b.guests>1?'s':''} · ${mvr(b.total)}</div>
+ ${ownerMode?`<div class="meta">${esc(b.phone)}${b.note?' · “'+esc(b.note)+'”':''}</div>`:''}
+ <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="st ${esc(b.status)}">${esc(stLabel[b.status]||b.status)}</span><span class="st p-${pc}">${esc(pl)}</span><span class="muted" style="font-size:13px">Ref ${esc(b.id)}</span></div></div>
+ <div class="acts">${acts}</div></div>`}
+function renderTrips(){const L=allB().filter(b=>mine.has(b.id)).sort((a,b)=>b.created-a.created);
+ $('#trips').innerHTML=L.length?L.map(b=>bItem(b,false)).join(''):`<div class="empty">You haven’t sent any requests yet. <a href="#explore">Find a room</a></div>`}
+$('#trips').addEventListener('click',e=>{const a=e.target.closest('[data-paid]');if(!a)return;const b=allB().find(x=>x.id===a.dataset.paid);if(!b)return;
+ const ref=(document.querySelector(`[data-ref="${CSS.escape(b.id)}"]`)?.value||'').trim();a.disabled=true;
+ updateB(b,{payStatus:'sent',payRef:ref,paidAt:Date.now()}).then(()=>{toast(`${ownerOf(roomById(b.room)||{}).name} has been told about your transfer. Send the slip on WhatsApp too.`);renderTrips()})});
+function ownerList(){const ids=new Set(Object.keys(OWNERS));for(const l of extraL())ids.add(l.owner);return[...ids]}
+let curOwner=ls.get('kotari.owner','o1');
+function renderOwnerSel(){const s=$('#osel');const v=ownerList();if(!v.includes(curOwner))curOwner='o1';
+ s.innerHTML=v.map(id=>{const o=OWNERS[id]||ownerOf(extraL().find(l=>l.owner===id)||{});return`<option value="${esc(id)}" ${id===curOwner?'selected':''}>${esc(o.name)}</option>`}).join('')}
+function renderOwner(){
+ renderOwnerSel();
+ const L=allB().filter(b=>b.owner===curOwner).sort((a,b)=>(a.status==='pending'?0:1)-(b.status==='pending'?0:1)||b.created-a.created);
+ const my=rooms().filter(r=>r.owner===curOwner);
+ const pend=L.filter(b=>b.status==='pending').length;
+ const chk=L.filter(b=>b.pay==='transfer'&&b.payStatus==='sent'&&b.status!=='declined').length;
+ const up=L.filter(b=>b.status==='confirmed'&&b.co>TODAY);
+ const earn=up.reduce((s,b)=>s+b.total,0),got=L.filter(b=>b.payStatus==='received').reduce((s,b)=>s+b.total,0);
+ $('#kpis').innerHTML=`<div class="kpi ${pend?'hot':''}"><b>${pend}</b><span class="muted">new request${pend===1?'':'s'} to answer</span></div>
+ <div class="kpi ${chk?'hot':''}"><b>${chk}</b><span class="muted">transfer${chk===1?'':'s'} to check</span></div>
+ <div class="kpi"><b>${up.length}</b><span class="muted">confirmed upcoming stay${up.length===1?'':'s'}</span></div>
+ <div class="kpi"><b>${mvr(earn)}</b><span class="muted">expected · ${mvr(got)} received by transfer</span></div>`;
+ $('#reqs').innerHTML=L.length?L.map(b=>bItem(b,true)).join(''):`<div class="empty">No requests yet. Open one of this host’s rooms in another tab and send a booking to watch it arrive here.</div>`;
+ $('#occ').innerHTML=my.length?my.map(r=>{const B=blocked(r);let c=0;for(let i=0;i<30;i++)if(B.has(addD(TODAY,i)))c++;return`<div class="orow"><a href="#room-${esc(r.id)}">${esc(r.title)}<span class="muted" style="font-size:13px"> · ${esc(place(r))}</span></a><div class="ob"><i style="width:${Math.round(c/30*100)}%"></i></div><span>${c}/30</span></div>`}).join(''):'<div class="empty">No listings yet.</div>'}
+$('#osel').onchange=e=>{curOwner=e.target.value;ls.set('kotari.owner',curOwner);renderOwner();badge()};
+$('#reqs').addEventListener('click',e=>{const a=e.target.closest('[data-acc],[data-dec],[data-rcv]');if(!a)return;const id=a.dataset.acc||a.dataset.dec||a.dataset.rcv;const b=allB().find(x=>x.id===id);if(!b)return;a.disabled=true;
+ const f=a.dataset.rcv?{payStatus:'received'}:{status:a.dataset.acc?'confirmed':'declined',decided:Date.now()};
+ updateB(b,f).then(()=>toast(a.dataset.rcv?`Payment for ${b.id} marked as received.`:a.dataset.acc?`Accepted. ${b.guest} has been notified. Send them directions on WhatsApp.`:`Declined. ${b.guest} has been notified and the dates are free again.`))});
+function badge(){const n=allB().filter(b=>b.owner===curOwner&&(b.status==='pending'||(b.pay==='transfer'&&b.payStatus==='sent'&&b.status!=='declined'))).length;const e=$('#obadge');e.textContent=n;e.classList.toggle('hide',!n)}
+
+/* ---------- list your room ---------- */
+$('#l-am').innerHTML=Object.entries(AM).map(([k,v])=>`<label><input type="checkbox" value="${k}" ${['wifi','hot','ac'].includes(k)?'checked':''}>${esc(v)}</label>`).join('');
+function draft(){return{id:'new-'+Date.now().toString(36),title:$('#l-title').value.trim()||'Your listing title',type:$('#l-type').value,island:$('#l-island').value,ward:$('#l-ward').value,bank:$('#l-bank').value,acct:$('#l-acct').value.trim(),price:+$('#l-price').value||0,guests:+$('#l-g').value,bath:$('#l-bath').value,am:[...document.querySelectorAll('#l-am input:checked')].map(i=>i.value),desc:$('#l-desc').value.trim(),ownerName:$('#l-name').value.trim(),ownerPhone:$('#l-phone').value.trim(),isNew:true,pal:['#eef4f2','#14aebd','#ff5a3c'],view:'garden'}}
+function renderPrev(){$('#lprev').innerHTML=card(draft()).replace('<a ','<div ').replace(/<\/a>$/,'</div>')}
+$('#lform').addEventListener('input',renderPrev);
+$('#l-island').addEventListener('change',e=>{fillWards('#l-ward',e.target.value,false);renderPrev()});
+$('#lform').onsubmit=async e=>{e.preventDefault();const d=draft(),err=$('#l-err');
+ if(!$('#l-title').value.trim()||!d.ownerName||d.ownerPhone.replace(/\D/g,'').length<7||d.price<100){err.textContent='Add a title, a price of at least MVR 100, your name and a phone number.';return}
+ err.textContent='';const pals=[['#eef4f2','#14aebd','#ff5a3c'],['#fbefe6','#0b8a97','#c2850a'],['#e8f1f8','#ff5a3c','#073f56']];
+ const doc={...d,owner:'u-'+d.id,pal:pals[Date.now()%3],view:['garden','sea','street'][Date.now()%3],created:Date.now()};delete doc.isNew;
+ await saveDoc('listings',d.id,doc);curOwner=doc.owner;ls.set('kotari.owner',curOwner);
+ $('#lform').reset();toast('Your room is live. Here is how it looks to guests.');location.hash='room-'+d.id};
+
+
+/* ---------- map ---------- */
+const GEO={'Malé':[4.18,73.5],'Hulhumalé':[4.25,73.575],'Villimalé':[4.12,73.43],'Maafushi':[3.943,73.49],'Thulusdhoo':[4.374,73.651],'Dhiffushi':[4.442,73.713],'Ukulhas':[4.215,72.862],'Dhigurah':[3.533,72.926],'Fulidhoo':[3.68,73.414],'Kulhudhuffushi':[6.622,73.07],'Fuvahmulah':[-0.298,73.424],'Thinadhoo':[0.53,72.996],'Addu City':[-0.63,73.16]};
+const ATOLLS=[['Haa Alif',6.95,72.95,.22,.28],['Haa Dhaalu',6.62,73.1,.2,.2],['Shaviyani',6.25,73.22,.18,.22],['Noonu',5.85,73.35,.16,.25],['Raa',5.6,72.95,.2,.32],['Lhaviyani',5.35,73.5,.12,.14],['Baa',5.12,73.05,.2,.22],['Kaafu',4.15,73.5,.16,.42],['Alif Alif',4.2,72.88,.13,.22],['Alif Dhaalu',3.65,72.85,.16,.2],['Vaavu',3.5,73.45,.12,.18],['Faafu',3.22,72.95,.12,.14],['Meemu',2.95,73.55,.13,.2],['Dhaalu',2.85,72.95,.13,.16],['Thaa',2.35,73.18,.2,.22],['Laamu',1.92,73.4,.12,.22],['Gaafu Alif',0.72,73.3,.3,.28],['Gaafu Dhaalu',0.38,73.12,.32,.28],['Gnaviyani',-0.298,73.424,.03,.04],['Seenu',-0.64,73.15,.09,.07]];
+const X=lon=>14+(lon-72.45)/1.55*300,Y=lat=>(7.35-lat)/8.25*880;
+let mapOn=false;
+function filtered(ignoreIsland){let L=rooms().filter(r=>(ignoreIsland||!S.island||r.island===S.island)&&(ignoreIsland||!S.ward||r.ward===S.ward)&&(S.type==='all'||r.type===S.type)&&r.guests>=S.g&&r.price<=S.max);if(S.ci&&S.co&&S.co>S.ci)L=L.filter(r=>freeFor(r,S.ci,S.co));return L}
+function atollSvg(){return ATOLLS.map(([n,la,lo,rx,ry])=>`<ellipse cx="${X(lo).toFixed(1)}" cy="${Y(la).toFixed(1)}" rx="${(rx/1.55*300).toFixed(1)}" ry="${(ry/8.25*880).toFixed(1)}" class="reef" stroke="#2ec4cf" stroke-width="1.5" stroke-dasharray="3 3"/>`).join('')
+ +ATOLLS.filter(a=>!['Gnaviyani','Lhaviyani','Kaafu','Vaavu','Alif Alif','Alif Dhaalu','Noonu'].includes(a[0])).map(([n,la,lo,rx])=>`<text x="${(X(lo-rx)-4).toFixed(1)}" y="${(Y(la)+4).toFixed(1)}" text-anchor="end" font-size="10" style="fill:var(--mute)">${esc(n)}</text>`).join('')}
+function renderMap(){
+ const all=filtered(true),by={};for(const r of all)(by[r.island]=by[r.island]||[]).push(r);
+ const SLOT={'Dhiffushi':286,'Thulusdhoo':306,'Hulhumalé':326,'Malé':346,'Villimalé':366,'Maafushi':386,'Fulidhoo':406};
+ const pins=Object.keys(GEO).map(i=>{const L=by[i]||[];if(!L.length)return'';const[la,lo]=GEO[i];const x=X(lo),y=Y(la),on=S.island===i,min=Math.min(...L.map(r=>r.price));
+  const lab=SLOT[i]?`<path d="M${x} ${y} L312 ${SLOT[i]-4} H316" stroke="var(--mute)" stroke-width=".8" fill="none" opacity=".6"/><text x="319" y="${SLOT[i]}" font-size="11.5"><tspan font-weight="600" style="fill:var(--ink)">${esc(i)}</tspan><tspan style="fill:var(--mute)"> ${L.length} · ${Math.round(min)}+</tspan></text>`
+   :`<text x="${x+11}" y="${y-2}" font-size="12" font-weight="600" style="fill:var(--ink)">${esc(i)}</text><text x="${x+11}" y="${y+11}" font-size="10.5" style="fill:var(--mute)">${L.length} · from ${Math.round(min)}</text>`;
+  return`<g class="pin${on?' on':''}" data-i="${esc(i)}" tabindex="0" role="button" aria-label="${esc(i)}: ${L.length} stays from ${mvr(min)}"><circle cx="${x}" cy="${y}" r="8" fill="transparent"/>${lab}<circle class="dot" cx="${x}" cy="${y}" r="${on?7:5}" fill="#073f56" stroke="#fff" stroke-width="2"/></g>`}).join('');
+ $('#map').innerHTML=`<rect width="440" height="880" fill="transparent"/>${atollSvg()}<text x="430" y="24" text-anchor="end" font-size="12" font-weight="600" style="fill:var(--mute)">North ↑</text><text x="430" y="42" text-anchor="end" font-size="11" style="fill:var(--mute)">Prices in MVR / night</text>${pins}`;
+ const L=filtered(false);
+ $('#maphead').innerHTML=`<h3>${S.island?esc((S.ward?S.ward+', ':'')+S.island):'All islands'} · ${L.length} stay${L.length===1?'':'s'}</h3>${S.island?'<button class="btn ghost sm" id="mapall">Show all islands</button>':''}`;
+ $('#mgrid').innerHTML=L.length?L.map(card).join(''):'<div class="empty">No rooms match here. Pick another pin or change the filters.</div>';
+ $('#mapall')?.addEventListener('click',()=>{S.island=S.ward='';$('#s-island').value='';fillWards('#s-ward','',true);renderGrid()})}
+function pickIsland(i){S.island=S.island===i?'':i;S.ward='';$('#s-island').value=S.island;fillWards('#s-ward',S.island,true);renderGrid()}
+$('#map').addEventListener('click',e=>{const g=e.target.closest('.pin');if(g)pickIsland(g.dataset.i)});
+$('#map').addEventListener('keydown',e=>{const g=e.target.closest('.pin');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pickIsland(g.dataset.i)}});
+function setMode(m){mapOn=m;$('#vmap').setAttribute('aria-pressed',m);$('#vlist').setAttribute('aria-pressed',!m);$('#mapv').classList.toggle('hide',!m);$('#grid').classList.toggle('hide',m);$('#rescount').classList.toggle('hide',m);renderGrid()}
+$('#vlist').onclick=()=>setMode(false);$('#vmap').onclick=()=>setMode(true);
+function locMap(r){const[la,lo]=GEO[r.island]||[4.17,73.5];const x=X(lo),y=Y(la);
+ return `<div class="locmap"><svg viewBox="0 0 300 880" aria-hidden="true">${ATOLLS.map(([n,a,o,rx,ry])=>`<ellipse cx="${X(o)}" cy="${Y(a)}" rx="${rx/1.55*300}" ry="${ry/8.25*880}" class="reef" stroke="#2ec4cf" stroke-width="3"/>`).join('')}<circle cx="${x}" cy="${y}" r="26" fill="#ff5a3c" opacity=".25"/><circle cx="${x}" cy="${y}" r="13" fill="#ff5a3c" stroke="#fff" stroke-width="5"/></svg>
+ <div><b>${esc(place(r))}</b><div class="muted">${esc(ATOLL[r.island]||'')} Atoll, Maldives</div><p class="muted" style="font-size:14px;margin:6px 0 0">The host sends exact directions on WhatsApp once your booking is confirmed.</p></div></div>`}
+
+/* ---------- routing ---------- */
+const VIEWS=['explore','room','trips','owner','list'];
+function route(){const h=location.hash.slice(1)||'explore';const v=h.startsWith('room-')?'room':VIEWS.includes(h)?h:'explore';
+ VIEWS.forEach(x=>$('#v-'+x).classList.toggle('hide',x!==v));
+ document.querySelectorAll('[data-nav]').forEach(a=>a.dataset.nav===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ if(v==='room')roomView(h.slice(5));if(v==='explore')renderGrid();if(v==='trips')renderTrips();if(v==='owner')renderOwner();if(v==='list')renderPrev();
+ if(v!=='room')window.scrollTo(0,0);closeDlg()}
+window.addEventListener('hashchange',route);
+function refresh(){const h=location.hash.slice(1)||'explore';
+ if(h==='explore')renderGrid();else if(h==='trips'){if(!$('#trips').contains(document.activeElement))renderTrips()}else if(h==='owner')renderOwner();else if(h.startsWith('room-'))renderCal();badge()}
+
+/* ---------- explore controls ---------- */
+fillIslands();$('#heroart').innerHTML=hero();
+$('#s-ci').min=TODAY;$('#s-co').min=addD(TODAY,1);
+$('#s-ci').onchange=e=>{$('#s-co').min=e.target.value?addD(e.target.value,1):addD(TODAY,1);if($('#s-co').value&&$('#s-co').value<=e.target.value)$('#s-co').value=addD(e.target.value,1)};
+$('#s-island').onchange=e=>fillWards('#s-ward',e.target.value,true);
+$('#pop').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;$('#s-island').value=b.dataset.i;fillWards('#s-ward',b.dataset.i,true);$('#sform').requestSubmit()});
+$('#sform').onsubmit=e=>{e.preventDefault();S.island=$('#s-island').value;S.ward=$('#s-ward').value;S.ci=$('#s-ci').value;S.co=$('#s-co').value;S.g=+$('#s-g').value;if(location.hash&&location.hash!=='#explore')location.hash='explore';renderGrid();$('#typebar').scrollIntoView({behavior:'smooth'})};
+$('#typebar').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;S.type=c.dataset.t;document.querySelectorAll('#typebar .chip').forEach(x=>x.setAttribute('aria-pressed',x===c));renderGrid()});
+$('#maxp').oninput=e=>{S.max=+e.target.value;$('#maxv').textContent=mvr(S.max)+(S.max>=2000?'+':'');renderGrid()};
+$('#sort').onchange=e=>{S.sort=e.target.value;renderGrid()};
+route();badge();
+
+/* ---------- live db ---------- */
+(async()=>{
+ const to=setTimeout(()=>setSync('local'),10000);
+ try{
+  if(!window.claude||!claude.use){clearTimeout(to);setSync('local');return}
+  db=await claude.use('db');clearTimeout(to);
+  if(!db){setSync('local');return}
+  setSync('live');let first=true;
+  db.collection('bookings').onSnapshot(s=>{
+   const before=new Set(remoteB.keys());remoteB=new Map(s.docs.map(d=>[d.id,{...d.data(),id:d.id}]));
+   if(!first)for(const[k,b]of remoteB)if(!before.has(k)&&b.owner===curOwner&&b.status==='pending'&&!mine.has(k))toast(`New booking request from ${b.guest} for ${nice(b.ci)}–${nice(b.co)}`);
+   first=false;refresh()},()=>setSync('local'));
+  db.collection('listings').onSnapshot(s=>{remoteL=new Map(s.docs.map(d=>[d.id,{...d.data(),id:d.id}]));if((location.hash.slice(1)||'explore')==='explore')renderGrid();else if(location.hash.startsWith('#room-')&&!$('#cal'))route()},()=>{});
+ }catch(e){clearTimeout(to);setSync('local')}
+})();
+}
+</script>
+</body>
+</html>
