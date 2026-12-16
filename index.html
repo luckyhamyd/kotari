@@ -46,6 +46,7 @@ nav a[aria-current=page]{background:rgba(255,255,255,.12);color:#fff}
       <a href="#trips" data-nav="trips">My bookings</a>
       <a href="#owner" data-nav="owner">Owner dashboard<span class="badge hide" id="obadge">0</span></a>
       <a href="#list" data-nav="list">List your room</a>
+      <a href="#admin" data-nav="admin">Payments<span class="badge hide" id="abadge">0</span></a>
     </nav>
   </div>
 </header>
@@ -68,7 +69,7 @@ nav a[aria-current=page]{background:rgba(255,255,255,.12);color:#fff}
   <div class="wrap">
     <div>
       <h1>A room for the night, on any island</h1>
-      <p>Coming to Malé for a hospital visit, or to Addu for a wedding? Find a room in a family home, a guesthouse or a whole apartment, by island and ward. You see the price and free dates up front, chat with the owner on WhatsApp, and pay in advance by transfer or on arrival.</p>
+      <p>Coming to Malé for a hospital visit, or to Addu for a wedding? Find a room in a family home, a guesthouse or a whole apartment, by island and ward. You see the price and free dates up front, pay by bank transfer when you book, and chat with the owner on WhatsApp.</p>
       <form class="search" id="sform">
         <label class="fld">Island
           <select id="s-island"><option value="">All islands</option></select>
@@ -154,8 +155,8 @@ nav a[aria-current=page]{background:rgba(255,255,255,.12);color:#fff}
     <h2>Booking takes three steps</h2>
     <div class="steps">
       <div class="step"><div class="n">1</div><h3>Pick a room and dates</h3><p class="muted">The calendar on each room marks booked nights, so you only see dates that are actually free.</p></div>
-      <div class="step"><div class="n">2</div><h3>Send a request</h3><p class="muted">Enter your name and WhatsApp number. The owner is notified straight away and the nights are held while they decide.</p></div>
-      <div class="step"><div class="n">3</div><h3>Pay by transfer or on arrival</h3><p class="muted">The owner accepts from their dashboard. Transfer in advance and tap “I’ve paid” to tell them, or pay when you check in. Anything else, sort it out on WhatsApp.</p></div>
+      <div class="step"><div class="n">2</div><h3>Transfer and upload your slip</h3><p class="muted">Pay the full amount to Kotari’s bank account using your booking reference, then upload the transfer slip. The nights are held for you straight away.</p></div>
+      <div class="step"><div class="n">3</div><h3>Kotari confirms, the owner is notified</h3><p class="muted">Our team checks the slip and confirms your booking. The owner gets your details and you can chat on WhatsApp before you arrive.</p></div>
     </div>
     <div class="owners">
       <div>
@@ -165,7 +166,8 @@ nav a[aria-current=page]{background:rgba(255,255,255,.12);color:#fff}
       </div>
       <ul>
         <li>Requests reach you instantly, with the guest’s WhatsApp</li>
-        <li>Guests pay you directly by transfer or on arrival</li>
+        <li>Every booking is paid up front, so no more no-shows</li>
+        <li>Kotari collects the payment and pays you out after check-in</li>
         <li>Accept or decline in one tap</li>
         <li>Booked nights close on your calendar automatically</li>
         <li>You see expected earnings for the month ahead</li>
@@ -214,6 +216,10 @@ nav a[aria-current=page]{background:rgba(255,255,255,.12);color:#fff}
 .sum div{display:flex;justify-content:space-between;gap:10px}
 .sum .tot{font-weight:700;font-size:17px;padding-top:6px;border-top:1px solid var(--line)}
 .err{color:var(--coralink);font-size:14px;min-height:1em}
+.payin{display:grid;gap:10px;padding:14px;border-radius:14px;background:color-mix(in srgb,var(--lag) 10%,transparent);border:1.5px solid color-mix(in srgb,var(--lag) 40%,transparent)}
+.payin dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0;font-size:15px}.payin dt{color:var(--mute)}.payin dd{margin:0;font-weight:600}
+.slipprev{max-height:160px;max-width:100%;border-radius:10px;object-fit:contain;justify-self:start;border:1px solid var(--line)}
+.slipth{width:64px;height:64px;border-radius:8px;object-fit:cover;border:1px solid var(--line);cursor:zoom-in;padding:0;background:none}
 .pay{display:grid;gap:8px}.pay label,.idc{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;color:var(--ink);font-size:15px;line-height:1.35;cursor:pointer}
 .pay label:has(input:checked){border-color:var(--lag);background:color-mix(in srgb,var(--lag) 10%,transparent)}
 .pay input,.idc input{accent-color:var(--lag);width:20px;height:20px;flex:none;margin:1px 0 0}
@@ -284,7 +290,7 @@ nav a[aria-current=page]{background:rgba(255,255,255,.12);color:#fff}
 @media(max-width:860px){.lf{grid-template-columns:minmax(0,1fr)}.prev{position:static}}
 </style>
 <main id="v-list" class="hide"><div class="wrap view">
-  <div class="vh"><div><h1>List your room</h1><p class="muted">Free to list. Guests find you by island and ward, message you on WhatsApp, and pay you directly.</p></div></div>
+  <div class="vh"><div><h1>List your room</h1><p class="muted">Free to list. Guests find you by island and ward and pay in full when they book. Kotari pays you out to your bank account.</p></div></div>
   <div class="lf">
     <form class="lform" id="lform">
       <label class="fld">Listing title<input id="l-title" maxlength="60" placeholder="e.g. Bright room with balcony near the harbour" required></label>
@@ -305,14 +311,21 @@ nav a[aria-current=page]{background:rgba(255,255,255,.12);color:#fff}
         <label class="fld">WhatsApp number<input id="l-phone" type="tel" maxlength="20" placeholder="+960" required></label>
       </div>
       <div class="two">
-        <label class="fld">Bank for transfers<select id="l-bank"><option>BML</option><option>MIB</option><option>SBI</option><option>CBM</option><option>HBL</option><option>Bank of Ceylon</option></select></label>
-        <label class="fld">Account number<input id="l-acct" inputmode="numeric" maxlength="20" placeholder="Shown to guests who pay by transfer"></label>
+        <label class="fld">Payout bank<select id="l-bank"><option>BML</option><option>MIB</option><option>SBI</option><option>CBM</option><option>HBL</option><option>Bank of Ceylon</option></select></label>
+        <label class="fld">Account number<input id="l-acct" inputmode="numeric" maxlength="20" placeholder="Where Kotari sends your earnings"></label>
       </div>
       <div class="err" id="l-err"></div>
       <div><button class="btn" type="submit">Publish listing</button></div>
     </form>
     <div class="prev"><p class="muted" style="margin-top:0">Preview</p><div id="lprev"></div></div>
   </div>
+</div></main>
+
+<main id="v-admin" class="hide"><div class="wrap view">
+  <div class="vh"><div><h1>Payments</h1><p class="muted">For the Kotari team: check each transfer slip against Kotari’s bank account, then verify or reject it. Verifying confirms the booking and notifies the owner.</p></div></div>
+  <div class="kpis" id="akpis"></div>
+  <div class="sect"><h2>Slips to check</h2><div class="list" id="aq"></div></div>
+  <div class="sect"><h2>Checked</h2><div class="list" id="adone"></div></div>
 </div></main>
 
 <style>
@@ -357,6 +370,15 @@ const wa=(p,t)=>`https://wa.me/${waNum(p)}?text=${encodeURIComponent(t)}`;
 const WAIC='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.2c0-.1-.2-.2-.5-.3z"/></svg>';
 const AM={ac:'Air conditioning',wifi:'Wi-Fi',hot:'Hot water',kitchen:'Kitchen',sea:'Sea view',breakfast:'Breakfast',pickup:'Jetty pickup',laundry:'Laundry',tv:'TV',parking:'Motorbike parking'};
 
+const KBANK={bank:'Bank of Maldives (BML)',name:'Kotari Pvt Ltd',acct:'7730 •••• •••• 001 (sample)'};
+const newRef=()=>'KT'+Date.now().toString(36).slice(-4).toUpperCase()+Math.random().toString(36).slice(2,4).toUpperCase();
+async function slipData(file){
+ if(!file||!/^image\//.test(file.type))throw new Error('Please choose an image of your transfer slip.');
+ const bmp=await createImageBitmap(file);const k=Math.min(1,1000/Math.max(bmp.width,bmp.height));
+ const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+ let q=.72,u=c.toDataURL('image/jpeg',q);while(u.length>350000&&q>.3){q-=.12;u=c.toDataURL('image/jpeg',q)}return u}
+const safeSlip=u=>typeof u==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u)?u:'';
+function showSlip(b){const u=safeSlip(b.slip);openDlg(`<h2>Transfer slip · ${esc(b.id)}</h2>${u?`<img src="${u}" alt="Transfer slip" style="width:100%;border-radius:12px">`:'<p class="muted">No slip image for this sample booking.</p>'}<p class="muted" style="margin:0">${esc(b.guest)} · ${mvr(b.total)}${b.payRef?' · bank ref '+esc(b.payRef):''}</p><button class="btn ghost" data-close>Close</button>`)}
 const OWNERS={
  o1:{name:'Aishath Rasheed',phone:'+960 7•• ••18',wa:'9600000001',bank:'BML',acct:'7730 •••• ••18',since:'2024',col:'#0b8a97'},
  o2:{name:'Ibrahim Naseem',phone:'+960 9•• ••42',wa:'9600000002',bank:'MIB',acct:'9010 •••• ••42',since:'2023',col:'#ff5a3c'},
@@ -486,7 +508,7 @@ function roomView(id){
  const r=roomById(id);const el=$('#roomview');
  if(!r){el.innerHTML=`<a class="back" href="#explore">← All stays</a><div class="empty">This room is not available. It may have just been unlisted.</div>`;return}
  const o=ownerOf(r);
- C={off:0,room:r.id,ci:'',co:''};
+ C={off:0,room:r.id,ci:'',co:'',ref:'',slip:''};
  if(S.ci&&S.co&&S.co>S.ci&&S.ci>=TODAY&&freeFor(r,S.ci,S.co)){C.ci=S.ci;C.co=S.co}
  const slides=r.ph?r.ph.map((k,i)=>[img(k,r,i===0),phCap(k)]):[[art(r,'room'),'Bedroom'],[art(r,'house'),'The house'],[art(r,'view'),'Nearby']];
  const caps=slides.map(x=>x[1]),N=slides.length;
@@ -497,7 +519,7 @@ function roomView(id){
   <div class="rinfo">
    <div><div class="meta">${esc(r.type)} · ${esc(place(r))} · ${esc(ATOLL[r.island]||'')} Atoll</div><h1 style="font-size:clamp(28px,4vw,40px);margin-top:6px">${esc(r.title)}</h1></div>
    <div class="facts"><span>Up to ${+r.guests} guest${r.guests>1?'s':''}</span><span>${esc(r.bath)} bathroom</span><span>Check-in from 14:00</span><span>Check-out by 12:00</span></div>
-   <div class="host"><div class="av" style="background:${esc(o.col)}">${esc(o.name[0])}</div><div style="flex:1"><b>Hosted by ${esc(o.name)}</b><div class="muted" style="font-size:14px">Host since ${esc(o.since)} · takes ${esc(o.bank||'bank')} transfer or cash on arrival</div></div><a class="btn wa" href="${esc(wa(o.wa||o.phone,`Assalaamu alaikum, I'm asking about "${r.title}" on Kotari.`))}" target="_blank" rel="noopener">${WAIC}Ask on WhatsApp</a></div>
+   <div class="host"><div class="av" style="background:${esc(o.col)}">${esc(o.name[0])}</div><div style="flex:1"><b>Hosted by ${esc(o.name)}</b><div class="muted" style="font-size:14px">Host since ${esc(o.since)} · paid in advance through Kotari</div></div><a class="btn wa" href="${esc(wa(o.wa||o.phone,`Assalaamu alaikum, I'm asking about "${r.title}" on Kotari.`))}" target="_blank" rel="noopener">${WAIC}Ask on WhatsApp</a></div>
    <p style="margin:0;font-size:17px">${esc(r.desc||'')}</p>
    ${locMap(r)}
    <div><h3 style="margin-bottom:10px">What this place offers</h3><div class="am">${(r.am||[]).map(k=>`<div>${ic(k)}${esc(AM[k]||k)}</div>`).join('')}</div></div>
@@ -513,14 +535,19 @@ function roomView(id){
    <form id="bform" style="display:grid;gap:10px">
     <label class="fld">Your name<input id="b-name" maxlength="40" autocomplete="name" required></label>
     <label class="fld">WhatsApp number<input id="b-phone" type="tel" maxlength="20" placeholder="+960" autocomplete="tel" required></label>
-    <div class="fld">How will you pay?<div class="pay">
-     <label><input type="radio" name="pay" value="transfer" checked><span><b>Pay in advance by bank transfer</b><br><span class="muted">Transfer to the host, then tap “I’ve paid” to let them know</span></span></label>
-     <label><input type="radio" name="pay" value="arrival"><span><b>Pay on arrival</b><br><span class="muted">Cash or transfer when you check in</span></span></label></div></div>
+    <div class="payin">
+     <b>Payment is required to book</b>
+     <span class="muted" style="font-size:14px">Transfer the total to Kotari, then upload the slip below.</span>
+     <dl><dt>Bank</dt><dd>${esc(KBANK.bank)}</dd><dt>Account name</dt><dd>${esc(KBANK.name)}</dd><dt>Account no.</dt><dd>${esc(KBANK.acct)}</dd><dt>Amount</dt><dd id="b-amt">Pick your dates</dd><dt>Reference</dt><dd><b id="b-ref"></b></dd></dl>
+     <label class="fld">Transfer slip (screenshot or photo)<input type="file" id="b-slip" accept="image/*"></label>
+     <img id="b-prev" class="slipprev hide" alt="Your transfer slip">
+     <label class="fld">Transfer reference from your bank app (optional)<input id="b-tref" maxlength="40"></label>
+    </div>
     <label class="fld">Note to host (optional)<textarea id="b-note" rows="2" maxlength="200" placeholder="Arrival time, ferry, anything they should know"></textarea></label>
     <label class="idc"><input type="checkbox" id="b-id"><span>I am a Maldivian citizen and will show my national ID card at check-in</span></label>
     <div class="err" id="b-err"></div>
-    <button class="btn" type="submit" style="width:100%">Request to book</button>
-    <p class="muted" style="font-size:13px;margin:0;text-align:center">Nothing is charged here. The host confirms first.</p>
+    <button class="btn" type="submit" style="width:100%">Book and submit payment</button>
+    <p class="muted" style="font-size:13px;margin:0;text-align:center">If the slip doesn’t match, Kotari contacts you on WhatsApp. Full refund if the owner cancels.</p>
    </form>
   </aside></div>`;
  const gal=$('#gal');const go=d=>{const w=gal.clientWidth;gal.scrollTo({left:Math.round(gal.scrollLeft/w+d)*w,behavior:'smooth'})};
@@ -528,6 +555,8 @@ function roomView(id){
  gal.addEventListener('scroll',()=>{const i=Math.round(gal.scrollLeft/gal.clientWidth);$('#gcap').textContent=`${i+1} / ${N} · ${caps[i]}`},{passive:true});
  gal.tabIndex=0;gal.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')go(-1);if(e.key==='ArrowRight')go(1)});
  $('#b-g').onchange=renderSum;
+ C.ref=newRef();
+ $('#b-slip').onchange=async e=>{const f=e.target.files[0],pv=$('#b-prev');$('#b-err').textContent='';try{C.slip=await slipData(f);pv.src=C.slip;pv.classList.remove('hide')}catch(x){C.slip='';pv.classList.add('hide');$('#b-err').textContent=x.message}};
  $('#bform').onsubmit=e=>{e.preventDefault();book(r)};
  renderCal();window.scrollTo(0,0)}
 function renderCal(){
@@ -551,28 +580,27 @@ function renderSum(){
  const r=roomById(C.room);if(!r)return;
  $('#b-dates').textContent=C.ci?(C.co?`${nice(C.ci)} → ${nice(C.co)}`:`${nice(C.ci)} → pick check-out`):'Tap check-in date';
  if(C.ci&&C.co){const n=nights(C.ci,C.co).length;$('#sum').innerHTML=`<div><span>${mvr(r.price)} × ${n} night${n>1?'s':''}</span><span>${mvr(r.price*n)}</span></div><div><span>Service fee</span><span>MVR 0</span></div><div class="tot"><span>Total</span><span>${mvr(r.price*n)}</span></div>`}
- else $('#sum').innerHTML='<div class="muted">Select your dates to see the total.</div>'}
+ else $('#sum').innerHTML='<div class="muted">Select your dates to see the total.</div>';
+ if($('#b-amt'))$('#b-amt').textContent=C.ci&&C.co?mvr(r.price*nights(C.ci,C.co).length):'Pick your dates';
+ if($('#b-ref'))$('#b-ref').textContent=C.ref}
 async function book(r){
  const name=$('#b-name').value.trim(),phone=$('#b-phone').value.trim(),err=$('#b-err');
  if(!C.ci||!C.co){err.textContent='Choose a check-in and a check-out date on the calendar.';return}
- if(!name||phone.replace(/\D/g,'').length<7){err.textContent='Add your name and a WhatsApp number the host can reach.';return}
+ if(!name||phone.replace(/\D/g,'').length<7){err.textContent='Add your name and a WhatsApp number we can reach.';return}
+ if(!C.slip){err.textContent='Upload your transfer slip. Payment is required to book.';return}
  if(!$('#b-id').checked){err.textContent='Kotari is for Maldivians only. Please confirm you will show your national ID card at check-in.';return}
  if(!freeFor(r,C.ci,C.co)){err.textContent='Those dates were just taken. Please choose others.';renderCal();return}
- const id='KT'+Date.now().toString(36).slice(-4).toUpperCase()+Math.random().toString(36).slice(2,4).toUpperCase();
- const n=nights(C.ci,C.co).length,g=+$('#b-g').value;
- const doc={id,room:r.id,owner:r.owner,guest:name,phone,guests:g,ci:C.ci,co:C.co,nights:n,total:r.price*n,note:$('#b-note').value.trim(),pay:document.querySelector('[name=pay]:checked').value,payStatus:'unpaid',status:'pending',created:Date.now()};
- const btn=$('#bform button');btn.disabled=true;btn.textContent='Sending…';
+ const id=C.ref,n=nights(C.ci,C.co).length,g=+$('#b-g').value;
+ const doc={id,room:r.id,owner:r.owner,guest:name,phone,guests:g,ci:C.ci,co:C.co,nights:n,total:r.price*n,note:$('#b-note').value.trim(),pay:'prepaid',payStatus:'review',payRef:$('#b-tref').value.trim(),slip:C.slip,status:'pending',created:Date.now()};
+ const btn=$('#bform button[type=submit]');btn.disabled=true;btn.textContent='Sending…';
  await saveDoc('bookings',id,doc);
  mine.add(id);ls.set('kotari.mine',[...mine]);
- btn.disabled=false;btn.textContent='Request to book';
- const o=ownerOf(r);
- const waTxt=`Assalaamu alaikum ${o.name.split(' ')[0]}, I've requested booking ${id} on Kotari: "${r.title}", ${nice(doc.ci)} to ${nice(doc.co)}, ${g} guest${g>1?'s':''}, ${mvr(doc.total)} (${doc.pay==='transfer'?'paying by transfer':'paying on arrival'}). My name is ${name}.`;
+ btn.disabled=false;btn.textContent='Book and submit payment';
  openDlg(`<div class="ok-ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg></div>
- <h2>Request sent</h2><p style="margin:0">Booking <span class="ref">${esc(id)}</span> for <b>${esc(r.title)}</b>, ${nice(doc.ci)} to ${nice(doc.co)} (${n} night${n>1?'s':''}), ${mvr(doc.total)}. The nights are on hold until ${esc(o.name.split(' ')[0])} replies.</p>
- <div class="sms"><span class="from">Notification sent to ${esc(o.name)}</span><span>Kotari: New request ${esc(id)}. ${esc(name)}, ${g} guest${g>1?'s':''}, ${nice(doc.ci)}–${nice(doc.co)} at “${esc(r.title)}”. ${mvr(doc.total)}, ${doc.pay==='transfer'?'pay by transfer':'pay on arrival'}. Open your dashboard to accept or decline.</span></div>
- ${doc.pay==='transfer'?`<div class="sms" style="background:color-mix(in srgb,var(--lag) 14%,transparent)"><b>Paying by transfer</b><span>Send ${mvr(doc.total)} to ${esc(o.bank||'')} account ${esc(o.acct||'shared by the host on WhatsApp')} (${esc(o.name)}) with reference <b>${esc(id)}</b>. Then open My bookings and tap “I’ve paid” so the host is told.</span></div>`:''}
- <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn wa" href="${esc(wa(o.wa||o.phone,waTxt))}" target="_blank" rel="noopener">${WAIC}Message host on WhatsApp</a><a class="btn ghost" href="#trips" data-close>My bookings</a><a class="btn ghost" href="#owner" data-close>Owner’s view</a></div>`);
- C.ci=C.co='';renderCal();$('#bform').reset()}
+ <h2>Booking received</h2><p style="margin:0">Booking <span class="ref">${esc(id)}</span> for <b>${esc(r.title)}</b>, ${nice(doc.ci)} to ${nice(doc.co)} (${n} night${n>1?'s':''}). Your payment of <b>${mvr(doc.total)}</b> is being checked, and the nights are held for you.</p>
+ <div class="sms"><span class="from">What happens next</span><span>Kotari checks your transfer slip, usually within a few hours. Once it’s verified, your booking is confirmed and ${esc(ownerOf(r).name)} is notified with your details. We’ll message you on WhatsApp if anything doesn’t match.</span></div>
+ <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="#trips" data-close>My bookings</a><a class="btn ghost" href="#admin" data-close>Kotari’s payment check</a></div>`);
+ C.ci=C.co='';C.slip='';C.ref=newRef();$('#b-prev').classList.add('hide');$('#bform').reset();renderCal()}
 function openDlg(h){$('#dlg').innerHTML=h;$('#ovl').classList.remove('hide');$('#dlg').querySelectorAll('[data-close]').forEach(a=>a.addEventListener('click',closeDlg));$('#dlg').querySelector('a,button')?.focus()}
 function closeDlg(){$('#ovl').classList.add('hide')}
 $('#ovl').addEventListener('click',e=>{if(e.target.id==='ovl')closeDlg()});
@@ -580,24 +608,28 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDlg()});
 
 /* ---------- lists ---------- */
 const stLabel={pending:'Waiting for host',confirmed:'Confirmed',declined:'Declined'};
-function payLabel(b){if(b.pay==='arrival')return['arrival','Pay on arrival'];if(b.payStatus==='received')return['paid','Paid · transfer received'];if(b.payStatus==='sent')return['sent','Transfer reported'+(b.payRef?' · ref '+b.payRef:'')];return['due','Transfer not paid yet']}
+const stText=b=>b.pay==='prepaid'&&b.status==='pending'?'Nights held':stLabel[b.status]||b.status;
+function payLabel(b){if(b.pay==='prepaid'){return b.payStatus==='verified'?['paid','Paid · verified by Kotari']:b.payStatus==='rejected'?['due','Slip not accepted']:['sent','Payment being checked']}if(b.pay==='arrival')return['arrival','Pay on arrival'];if(b.payStatus==='received')return['paid','Paid · transfer received'];if(b.payStatus==='sent')return['sent','Transfer reported'+(b.payRef?' · ref '+b.payRef:'')];return['due','Transfer not paid yet']}
 function bItem(b,ownerMode){const r=roomById(b.room)||{title:'Removed listing',island:'',pal:['#eee','#ccc','#999'],type:'',guests:1};const o=ownerOf(r);const[pc,pl]=payLabel(b);
  let acts='';
  if(ownerMode){
-  if(b.status==='pending')acts+=`<button class="btn sm" data-acc="${esc(b.id)}">Accept</button><button class="btn ghost sm" data-dec="${esc(b.id)}">Decline</button>`;
+  if(b.status==='pending'&&b.pay!=='prepaid')acts+=`<button class="btn sm" data-acc="${esc(b.id)}">Accept</button><button class="btn ghost sm" data-dec="${esc(b.id)}">Decline</button>`;
   if(b.pay==='transfer'&&b.payStatus==='sent'&&b.status!=='declined')acts+=`<button class="btn sm" data-rcv="${esc(b.id)}">Mark payment received</button>`;
   acts+=`<a class="btn wa sm" target="_blank" rel="noopener" href="${esc(wa(b.phone,`Assalaamu alaikum ${b.guest}, this is ${o.name} about your Kotari booking ${b.id} (${nice(b.ci)}–${nice(b.co)}).`))}">${WAIC}WhatsApp guest</a>`}
  else{
+  if(b.pay==='prepaid'&&b.payStatus==='rejected')acts+=`<div class="paybox"><span class="muted" style="font-size:14px">${esc(b.rejectNote||'We couldn’t match your slip to this booking.')} Upload a clearer slip for ${mvr(b.total)} with reference ${esc(b.id)}.</span><label class="btn sm">Upload new slip<input type="file" accept="image/*" data-reslip="${esc(b.id)}" class="hide"></label></div>`;
   if(b.pay==='transfer'&&b.payStatus==='unpaid'&&b.status!=='declined')acts+=`<div class="paybox"><span class="muted" style="font-size:14px">Send ${mvr(b.total)} to ${esc(o.bank||'')} ${esc(o.acct||'')} (${esc(o.name)}), reference ${esc(b.id)}</span><div style="display:flex;gap:8px;flex-wrap:wrap"><input placeholder="Transfer reference (optional)" maxlength="40" data-ref="${esc(b.id)}"><button class="btn sm" data-paid="${esc(b.id)}">I’ve paid</button></div></div>`;
   const t=b.payStatus==='sent'?`Assalaamu alaikum, I've transferred ${mvr(b.total)} for Kotari booking ${b.id}${b.payRef?' (ref '+b.payRef+')':''}. Sending the slip here.`:`Assalaamu alaikum, about my Kotari booking ${b.id} (${nice(b.ci)}–${nice(b.co)}).`;
   acts+=`<a class="btn wa sm" target="_blank" rel="noopener" href="${esc(wa(o.wa||o.phone,t))}">${WAIC}${b.payStatus==='sent'?'Send slip on WhatsApp':'WhatsApp host'}</a><a class="btn ghost sm" href="#room-${esc(b.room)}">View room</a>`}
  return `<div class="item"><div class="th">${r.ph?img(r.ph[0],r):art(r,'room')}</div><div><h3>${esc(ownerMode?b.guest:r.title)}</h3>
  <div class="meta">${ownerMode?esc(r.title)+' · ':esc(place(r))+' · '}${nice(b.ci)} → ${nice(b.co)} · ${+b.nights} night${b.nights>1?'s':''} · ${+b.guests} guest${b.guests>1?'s':''} · ${mvr(b.total)}</div>
  ${ownerMode?`<div class="meta">${esc(b.phone)}${b.note?' · “'+esc(b.note)+'”':''}</div>`:''}
- <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="st ${esc(b.status)}">${esc(stLabel[b.status]||b.status)}</span><span class="st p-${pc}">${esc(pl)}</span><span class="muted" style="font-size:13px">Ref ${esc(b.id)}</span></div></div>
+ <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="st ${esc(b.status)}">${esc(stText(b))}</span><span class="st p-${pc}">${esc(pl)}</span><span class="muted" style="font-size:13px">Ref ${esc(b.id)}</span></div></div>
  <div class="acts">${acts}</div></div>`}
 function renderTrips(){const L=allB().filter(b=>mine.has(b.id)).sort((a,b)=>b.created-a.created);
  $('#trips').innerHTML=L.length?L.map(b=>bItem(b,false)).join(''):`<div class="empty">You haven’t sent any requests yet. <a href="#explore">Find a room</a></div>`}
+$('#trips').addEventListener('change',async e=>{const i=e.target.closest('[data-reslip]');if(!i)return;const b=allB().find(x=>x.id===i.dataset.reslip);if(!b)return;
+ try{const u=await slipData(i.files[0]);await updateB(b,{slip:u,payStatus:'review',status:'pending',rejectNote:{__delete__:true}});toast('New slip sent. Kotari will check it shortly.');renderTrips()}catch(x){toast(x.message)}});
 $('#trips').addEventListener('click',e=>{const a=e.target.closest('[data-paid]');if(!a)return;const b=allB().find(x=>x.id===a.dataset.paid);if(!b)return;
  const ref=(document.querySelector(`[data-ref="${CSS.escape(b.id)}"]`)?.value||'').trim();a.disabled=true;
  updateB(b,{payStatus:'sent',payRef:ref,paidAt:Date.now()}).then(()=>{toast(`${ownerOf(roomById(b.room)||{}).name} has been told about your transfer. Send the slip on WhatsApp too.`);renderTrips()})});
@@ -609,21 +641,21 @@ function renderOwner(){
  renderOwnerSel();
  const L=allB().filter(b=>b.owner===curOwner).sort((a,b)=>(a.status==='pending'?0:1)-(b.status==='pending'?0:1)||b.created-a.created);
  const my=rooms().filter(r=>r.owner===curOwner);
- const pend=L.filter(b=>b.status==='pending').length;
- const chk=L.filter(b=>b.pay==='transfer'&&b.payStatus==='sent'&&b.status!=='declined').length;
+ const pend=L.filter(b=>b.status==='pending'&&b.pay!=='prepaid').length;
+ const chk=L.filter(b=>b.pay==='prepaid'&&b.payStatus==='review').length;
  const up=L.filter(b=>b.status==='confirmed'&&b.co>TODAY);
- const earn=up.reduce((s,b)=>s+b.total,0),got=L.filter(b=>b.payStatus==='received').reduce((s,b)=>s+b.total,0);
- $('#kpis').innerHTML=`<div class="kpi ${pend?'hot':''}"><b>${pend}</b><span class="muted">new request${pend===1?'':'s'} to answer</span></div>
- <div class="kpi ${chk?'hot':''}"><b>${chk}</b><span class="muted">transfer${chk===1?'':'s'} to check</span></div>
+ const earn=up.reduce((s,b)=>s+b.total,0),paid=up.filter(b=>b.payStatus==='verified'||b.payStatus==='received').reduce((s,b)=>s+b.total,0);
+ $('#kpis').innerHTML=`<div class="kpi ${chk?'hot':''}"><b>${chk}</b><span class="muted">new booking${chk===1?'':'s'}, payment being checked by Kotari</span></div>
+ <div class="kpi ${pend?'hot':''}"><b>${pend}</b><span class="muted">request${pend===1?'':'s'} to answer</span></div>
  <div class="kpi"><b>${up.length}</b><span class="muted">confirmed upcoming stay${up.length===1?'':'s'}</span></div>
- <div class="kpi"><b>${mvr(earn)}</b><span class="muted">expected · ${mvr(got)} received by transfer</span></div>`;
+ <div class="kpi"><b>${mvr(paid)}</b><span class="muted">prepaid and held by Kotari for you · ${mvr(earn)} confirmed in total</span></div>`;
  $('#reqs').innerHTML=L.length?L.map(b=>bItem(b,true)).join(''):`<div class="empty">No requests yet. Open one of this host’s rooms in another tab and send a booking to watch it arrive here.</div>`;
  $('#occ').innerHTML=my.length?my.map(r=>{const B=blocked(r);let c=0;for(let i=0;i<30;i++)if(B.has(addD(TODAY,i)))c++;return`<div class="orow"><a href="#room-${esc(r.id)}">${esc(r.title)}<span class="muted" style="font-size:13px"> · ${esc(place(r))}</span></a><div class="ob"><i style="width:${Math.round(c/30*100)}%"></i></div><span>${c}/30</span></div>`}).join(''):'<div class="empty">No listings yet.</div>'}
 $('#osel').onchange=e=>{curOwner=e.target.value;ls.set('kotari.owner',curOwner);renderOwner();badge()};
 $('#reqs').addEventListener('click',e=>{const a=e.target.closest('[data-acc],[data-dec],[data-rcv]');if(!a)return;const id=a.dataset.acc||a.dataset.dec||a.dataset.rcv;const b=allB().find(x=>x.id===id);if(!b)return;a.disabled=true;
  const f=a.dataset.rcv?{payStatus:'received'}:{status:a.dataset.acc?'confirmed':'declined',decided:Date.now()};
  updateB(b,f).then(()=>toast(a.dataset.rcv?`Payment for ${b.id} marked as received.`:a.dataset.acc?`Accepted. ${b.guest} has been notified. Send them directions on WhatsApp.`:`Declined. ${b.guest} has been notified and the dates are free again.`))});
-function badge(){const n=allB().filter(b=>b.owner===curOwner&&(b.status==='pending'||(b.pay==='transfer'&&b.payStatus==='sent'&&b.status!=='declined'))).length;const e=$('#obadge');e.textContent=n;e.classList.toggle('hide',!n)}
+function badge(){const n=allB().filter(b=>b.owner===curOwner&&b.status==='pending').length;const e=$('#obadge');e.textContent=n;e.classList.toggle('hide',!n);const a=allB().filter(b=>b.pay==='prepaid'&&b.payStatus==='review').length,ae=$('#abadge');ae.textContent=a;ae.classList.toggle('hide',!a)}
 
 /* ---------- list your room ---------- */
 $('#l-am').innerHTML=Object.entries(AM).map(([k,v])=>`<label><input type="checkbox" value="${k}" ${['wifi','hot','ac'].includes(k)?'checked':''}>${esc(v)}</label>`).join('');
@@ -668,16 +700,33 @@ function locMap(r){const[la,lo]=GEO[r.island]||[4.17,73.5];const x=X(lo),y=Y(la)
  return `<div class="locmap"><svg viewBox="0 0 300 880" aria-hidden="true">${ATOLLS.map(([n,a,o,rx,ry])=>`<ellipse cx="${X(o)}" cy="${Y(a)}" rx="${rx/1.55*300}" ry="${ry/8.25*880}" class="reef" stroke="#2ec4cf" stroke-width="3"/>`).join('')}<circle cx="${x}" cy="${y}" r="26" fill="#ff5a3c" opacity=".25"/><circle cx="${x}" cy="${y}" r="13" fill="#ff5a3c" stroke="#fff" stroke-width="5"/></svg>
  <div><b>${esc(place(r))}</b><div class="muted">${esc(ATOLL[r.island]||'')} Atoll, Maldives</div><p class="muted" style="font-size:14px;margin:6px 0 0">The host sends exact directions on WhatsApp once your booking is confirmed.</p></div></div>`}
 
+
+/* ---------- admin payments ---------- */
+function aItem(b){const r=roomById(b.room)||{title:'Removed listing'};const o=ownerOf(r);const[pc,pl]=payLabel(b);const u=safeSlip(b.slip);
+ return `<div class="item"><div>${u?`<button class="slipth" data-slip="${esc(b.id)}" aria-label="View slip"><img src="${u}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:8px"></button>`:'<div class="slipth" style="display:grid;place-items:center;font-size:11px;color:var(--mute)">No image</div>'}</div>
+ <div><h3>${mvr(b.total)} · ${esc(b.guest)}</h3><div class="meta">Ref ${esc(b.id)}${b.payRef?' · bank ref '+esc(b.payRef):''} · ${esc(r.title)} (${esc(o.name)}) · ${nice(b.ci)} → ${nice(b.co)}</div>
+ <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><span class="st p-${pc}">${esc(pl)}</span><span class="st ${esc(b.status)}">${esc(stText(b))}</span></div></div>
+ <div class="acts">${b.payStatus==='review'?`<button class="btn sm" data-ver="${esc(b.id)}">Verify payment</button><button class="btn ghost sm" data-rej="${esc(b.id)}">Reject</button>`:''}<a class="btn wa sm" target="_blank" rel="noopener" href="${esc(wa(b.phone,`Assalaamu alaikum ${b.guest}, this is Kotari about your booking ${b.id}.`))}">${WAIC}Guest</a></div></div>`}
+function renderAdmin(){const P=allB().filter(b=>b.pay==='prepaid');const Q=P.filter(b=>b.payStatus==='review').sort((a,b)=>a.created-b.created),D=P.filter(b=>b.payStatus!=='review').sort((a,b)=>b.created-a.created);
+ const ver=P.filter(b=>b.payStatus==='verified').reduce((s,b)=>s+b.total,0),rev=Q.reduce((s,b)=>s+b.total,0);
+ $('#akpis').innerHTML=`<div class="kpi ${Q.length?'hot':''}"><b>${Q.length}</b><span class="muted">slip${Q.length===1?'':'s'} to check</span></div><div class="kpi"><b>${mvr(rev)}</b><span class="muted">waiting to be verified</span></div><div class="kpi"><b>${mvr(ver)}</b><span class="muted">verified and held for owners</span></div><div class="kpi"><b>${P.filter(b=>b.payStatus==='rejected').length}</b><span class="muted">slips rejected</span></div>`;
+ $('#aq').innerHTML=Q.length?Q.map(aItem).join(''):'<div class="empty">No slips waiting. Make a booking from any room to see one arrive here.</div>';
+ $('#adone').innerHTML=D.length?D.map(aItem).join(''):'<div class="empty">Nothing checked yet.</div>'}
+$('#v-admin').addEventListener('click',e=>{const t=e.target.closest('[data-slip],[data-ver],[data-rej]');if(!t)return;const id=t.dataset.slip||t.dataset.ver||t.dataset.rej;const b=allB().find(x=>x.id===id);if(!b)return;
+ if(t.dataset.slip)return showSlip(b);t.disabled=true;
+ if(t.dataset.ver)updateB(b,{payStatus:'verified',status:'confirmed',decided:Date.now()}).then(()=>toast(`Payment verified. ${b.id} is confirmed and ${ownerOf(roomById(b.room)||{}).name} has been notified.`));
+ else updateB(b,{payStatus:'rejected',rejectNote:'The amount or reference on the slip didn’t match.'}).then(()=>toast(`Slip rejected. ${b.guest} has been asked to upload a new one.`))});
+
 /* ---------- routing ---------- */
-const VIEWS=['explore','room','trips','owner','list'];
+const VIEWS=['explore','room','trips','owner','list','admin'];
 function route(){const h=location.hash.slice(1)||'explore';const v=h.startsWith('room-')?'room':VIEWS.includes(h)?h:'explore';
  VIEWS.forEach(x=>$('#v-'+x).classList.toggle('hide',x!==v));
  document.querySelectorAll('[data-nav]').forEach(a=>a.dataset.nav===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
- if(v==='room')roomView(h.slice(5));if(v==='explore')renderGrid();if(v==='trips')renderTrips();if(v==='owner')renderOwner();if(v==='list')renderPrev();
+ if(v==='room')roomView(h.slice(5));if(v==='explore')renderGrid();if(v==='trips')renderTrips();if(v==='owner')renderOwner();if(v==='list')renderPrev();if(v==='admin')renderAdmin();
  if(v!=='room')window.scrollTo(0,0);closeDlg()}
 window.addEventListener('hashchange',route);
 function refresh(){const h=location.hash.slice(1)||'explore';
- if(h==='explore')renderGrid();else if(h==='trips'){if(!$('#trips').contains(document.activeElement))renderTrips()}else if(h==='owner')renderOwner();else if(h.startsWith('room-'))renderCal();badge()}
+ if(h==='explore')renderGrid();else if(h==='trips'){if(!$('#trips').contains(document.activeElement))renderTrips()}else if(h==='owner')renderOwner();else if(h==='admin')renderAdmin();else if(h.startsWith('room-'))renderCal();badge()}
 
 /* ---------- explore controls ---------- */
 fillIslands();$('#heroart').innerHTML=hero();
