@@ -224,6 +224,9 @@ nav a[aria-current=page]{background:rgba(255,255,255,.12);color:#fff}
 .payin dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0;font-size:15px}.payin dt{color:var(--mute)}.payin dd{margin:0;font-weight:600}
 .slipprev{max-height:160px;max-width:100%;border-radius:10px;object-fit:contain;justify-self:start;border:1px solid var(--line)}
 .slipth{width:64px;height:64px;border-radius:8px;object-fit:cover;border:1px solid var(--line);cursor:zoom-in;padding:0;background:none}
+.coord{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,#25d366 10%,transparent)}
+.tr{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px 14px;margin:0;display:grid;gap:10px}.tr legend{font-weight:600;padding:0 6px}
+.st.p-tr{background:#e3dcff;color:#3b2a8f}
 .pay{display:grid;gap:8px}.pay label,.idc{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;color:var(--ink);font-size:15px;line-height:1.35;cursor:pointer}
 .pay label:has(input:checked){border-color:var(--lag);background:color-mix(in srgb,var(--lag) 10%,transparent)}
 .pay input,.idc input{accent-color:var(--lag);width:20px;height:20px;flex:none;margin:1px 0 0}
@@ -420,6 +423,22 @@ const TRANS={
 const OWN_AIRPORT={'Hanimaadhoo':'Hanimaadhoo International Airport','Kulhudhuffushi':'Kulhudhuffushi Airport','Hoarafushi':'Hoarafushi Airport','Funadhoo':'Funadhoo Airport','Maafaru':'Maafaru International Airport','Dharavandhoo':'Dharavandhoo Airport','Maamigili':'Villa International Airport Maamigili','Kudahuvadhoo':'Dhaalu Airport','Thimarafushi':'Thimarafushi Airport','Fares-Maathodaa':'Fares-Maathodaa Airport','Fuvahmulah':'Fuvahmulah Airport','Muli':'Muli Airport'};
 const TIC={air:'M2 16l20-6-2-3-7 2-6-6H5l3 7-4 1-2-2H0l2 5z',rtl:'M3 15h18l-2 4H5zM6 15V9h10l3 6M9 5h4v4',sea:'M2 17c2 0 2-1 4-1s2 1 4 1 2-1 4-1 2 1 4 1 2-1 4-1M5 13l2-5h9l4 5',road:'M4 17h16M6 17V9a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8M8 11h8M7 20v-2M17 20v-2'};
 const tic=k=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${TIC[k]}"/></svg>`;
+// transport coordinator: replace name/phone with the real contact
+const COORD={name:'mvkotari transport desk',phone:'+960 000 0000',wa:'9600000000',hours:'Daily, 8:00 to 22:00',sample:true};
+const coordBtn=(txt,sm)=>`<a class="btn wa${sm?' sm':''}" target="_blank" rel="noopener" href="${esc(wa(COORD.wa,txt||'Assalaamu alaikum, I need help with transport for my mvkotari booking.'))}">${WAIC}Transport coordinator</a>`;
+const coordBox=txt=>`<div class="coord"><div><b>Need help with boats, ferries or flights?</b><div class="muted" style="font-size:14px">${esc(COORD.name)} · WhatsApp ${esc(COORD.phone)} · ${esc(COORD.hours)}${COORD.sample?' (sample contact)':''}</div></div>${coordBtn(txt,true)}</div>`;
+function pickupTxt(r){const i=ISL[r.island]||{};const own=OWN_AIRPORT[i.name]||(i.code==='S'?'Gan International Airport':'');
+ const where=i.code==='MC'?'the airport or ferry terminal':own?`${own} or the jetty`:'the jetty';
+ return (r.am||[]).includes('pickup')?`Free: the host meets you at ${where}.`:`The host meets you at ${where}. If there’s a charge, the host tells you on WhatsApp.`}
+function tripModes(r){const i=ISL[r.island]||{};const t=TRANS[i.code]||{};const m=[];
+ if(/Fly from Malé|flights from Malé|own airport|fly from Malé/i.test(t.air||'')||OWN_AIRPORT[i.name])m.push('Domestic flight + connection');
+ if(t.rtl==='yes')m.push('RTL ferry (from the nearest airport or hub)');
+ if(/speedboat/i.test(t.sea||''))m.push('Speedboat');
+ if(/public ferr/i.test(t.sea||''))m.push('Public ferry (cheapest, slower)');
+ if(!m.length)m.push('Speedboat');m.push('Cheapest option');m.push('Fastest option');return m}
+function trFrom(type,r){const i=ISL[r.island]||{};const own=OWN_AIRPORT[i.name]||(i.code==='S'?'Gan International Airport':'');
+ return type==='trip'?['Velana International Airport (Malé)','Malé ferry terminal','Hulhumalé']:[own||'Airport serving the island','Island jetty / harbour'].filter((x,k,a)=>a.indexOf(x)===k)}
+function trLabel(t){if(!t||t.type==='none')return'';const st=t.status==='arranged'?' · arranged':' · requested';return t.type==='pickup'?'Pickup on arrival'+st:'Trip from Malé: '+t.mode+st}
 function gettingThere(id,ward){
  const i=ISL[id];if(!i)return'';const t=TRANS[i.code]||{};const rows=[];
  const own=OWN_AIRPORT[i.name]||(i.code==='S'&&ward==='Gan'?'Gan International Airport':'');
@@ -429,6 +448,7 @@ function gettingThere(id,ward){
  if(t.road)rows.push(['road','By road',t.road]);
  return `<div class="getthere"><h3>Getting to ${esc(i.name)}</h3><p class="muted" style="margin:2px 0 6px;font-size:14px">${esc(i.atoll)} (${esc(i.code)}) · ${esc(i.geo)}</p>
  ${rows.map(([k,h,x])=>`<div class="gtr">${tic(k)}<div><b>${esc(h)}</b><p>${esc(x)}</p></div></div>`).join('')}
+ ${coordBox(`Assalaamu alaikum, I'd like help getting to ${i.name} (${i.atoll}).`)}
  <p class="muted" style="font-size:13px;margin:8px 0 0">Schedules change and boats depend on the weather. Check the RTL app, the airline or the island council before you travel, and ask your host on WhatsApp about pickup.</p></div>`}
 
 const place=r=>(r.ward?r.ward+', ':'')+(ISL[r.island]?.name||r.island);
@@ -613,6 +633,22 @@ function roomView(id){
      <img id="b-prev" class="slipprev hide" alt="Your transfer slip">
      <label class="fld">Transfer reference from your bank app (optional)<input id="b-tref" maxlength="40"></label>
     </div>
+    <fieldset class="tr">
+     <legend>Getting there <span class="muted" style="font-weight:400">(optional)</span></legend>
+     <div class="pay" id="tr-opts">
+      <label><input type="radio" name="tr" value="none" checked><span><b>I’ll make my own way</b></span></label>
+      <label><input type="radio" name="tr" value="pickup"><span><b>Pickup on arrival</b><br><span class="muted">${esc(pickupTxt(r))}</span></span></label>
+      ${ISL[r.island]?.code==='MC'?'':`<label><input type="radio" name="tr" value="trip"><span><b>Book my trip from Malé</b><br><span class="muted">The mvkotari team books your seats and sends the price on WhatsApp. You pay for transport separately.</span></span></label>`}
+     </div>
+     <div id="tr-more" class="hide" style="display:grid;gap:10px">
+      <label class="fld" id="tr-mode-w">How would you like to travel?<select id="tr-mode">${tripModes(r).map(m=>`<option>${esc(m)}</option>`).join('')}</select></label>
+      <label class="fld" id="tr-from-w">Pick me up from<select id="tr-from"></select></label>
+      <div class="two"><label class="fld">Travel date<input type="date" id="tr-date"></label>
+      <label class="fld">Preferred time<select id="tr-time"><option>Morning</option><option>Afternoon</option><option>Evening</option><option>Any time</option></select></label></div>
+      <label class="fld">Flight or ferry details (optional)<input id="tr-info" maxlength="60" placeholder="e.g. arriving on Q2 123 at 10:40"></label>
+     </div>
+     <div class="muted" style="font-size:14px">Questions first? ${coordBtn(`Assalaamu alaikum, I'm looking at "${r.title}" on mvkotari and need help with transport to ${ISL[r.island]?.name||r.island}.`,true)}</div>
+    </fieldset>
     <label class="fld">Note to host (optional)<textarea id="b-note" rows="2" maxlength="200" placeholder="Arrival time, ferry, anything they should know"></textarea></label>
     <label class="idc"><input type="checkbox" id="b-id"><span>I am a Maldivian citizen and will show my national ID card at check-in</span></label>
     <div class="err" id="b-err"></div>
@@ -627,6 +663,10 @@ function roomView(id){
  $('#b-g').onchange=renderSum;
  C.ref=newRef();
  $('#b-slip').onchange=async e=>{const f=e.target.files[0],pv=$('#b-prev');$('#b-err').textContent='';try{C.slip=await slipData(f);pv.src=C.slip;pv.classList.remove('hide')}catch(x){C.slip='';pv.classList.add('hide');$('#b-err').textContent=x.message}};
+ const trSync=()=>{const v=document.querySelector('[name=tr]:checked').value;$('#tr-more').classList.toggle('hide',v==='none');$('#tr-mode-w').classList.toggle('hide',v!=='trip');
+  $('#tr-from').innerHTML=trFrom(v,r).map(x=>`<option>${esc(x)}</option>`).join('');if(!$('#tr-date').value&&C.ci)$('#tr-date').value=C.ci};
+ $('#tr-opts').addEventListener('change',trSync);
+ $('#tr-date').addEventListener('input',e=>{e.target.dataset.touched='1'});
  $('#bform').onsubmit=e=>{e.preventDefault();book(r)};
  renderCal();window.scrollTo(0,0)}
 function renderCal(){
@@ -652,7 +692,8 @@ function renderSum(){
  if(C.ci&&C.co){const n=nights(C.ci,C.co).length;$('#sum').innerHTML=`<div><span>${mvr(r.price)} × ${n} night${n>1?'s':''}</span><span>${mvr(r.price*n)}</span></div><div><span>Service fee</span><span>MVR 0</span></div><div class="tot"><span>Total</span><span>${mvr(r.price*n)}</span></div>`}
  else $('#sum').innerHTML='<div class="muted">Select your dates to see the total.</div>';
  if($('#b-amt'))$('#b-amt').textContent=C.ci&&C.co?mvr(r.price*nights(C.ci,C.co).length):'Pick your dates';
- if($('#b-ref'))$('#b-ref').textContent=C.ref}
+ if($('#b-ref'))$('#b-ref').textContent=C.ref;
+ if($('#tr-date')&&C.ci&&!$('#tr-date').dataset.touched)$('#tr-date').value=C.ci}
 async function book(r){
  const name=$('#b-name').value.trim(),phone=$('#b-phone').value.trim(),err=$('#b-err');
  if(!C.ci||!C.co){err.textContent='Choose a check-in and a check-out date on the calendar.';return}
@@ -662,6 +703,8 @@ async function book(r){
  if(!freeFor(r,C.ci,C.co)){err.textContent='Those dates were just taken. Please choose others.';renderCal();return}
  const id=C.ref,n=nights(C.ci,C.co).length,g=+$('#b-g').value;
  const doc={id,room:r.id,owner:r.owner,guest:name,phone,guests:g,ci:C.ci,co:C.co,nights:n,total:r.price*n,note:$('#b-note').value.trim(),pay:'prepaid',payStatus:'review',payRef:$('#b-tref').value.trim(),slip:C.slip,status:'pending',created:Date.now()};
+ const trv=document.querySelector('[name=tr]:checked').value;
+ if(trv!=='none')doc.transport={type:trv,mode:trv==='trip'?$('#tr-mode').value:'',from:$('#tr-from').value,date:$('#tr-date').value||C.ci,time:$('#tr-time').value,info:$('#tr-info').value.trim(),status:'requested'};
  const btn=$('#bform button[type=submit]');btn.disabled=true;btn.textContent='Sending…';
  await saveDoc('bookings',id,doc);
  mine.add(id);ls.set('kotari.mine',[...mine]);
@@ -669,6 +712,7 @@ async function book(r){
  openDlg(`<div class="ok-ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg></div>
  <h2>Booking received</h2><p style="margin:0">Booking <span class="ref">${esc(id)}</span> for <b>${esc(r.title)}</b>, ${nice(doc.ci)} to ${nice(doc.co)} (${n} night${n>1?'s':''}). Your payment of <b>${mvr(doc.total)}</b> is being checked, and the nights are held for you.</p>
  <div class="sms"><span class="from">What happens next</span><span>mvkotari checks your transfer slip, usually within a few hours. Once it’s verified, your booking is confirmed and ${esc(ownerOf(r).name)} is notified with your details. We’ll message you on WhatsApp if anything doesn’t match.</span></div>
+ ${doc.transport?`<div class="sms"><span class="from">Transport</span><span>${doc.transport.type==='pickup'?`${esc(ownerOf(r).name)} will arrange your pickup from ${esc(doc.transport.from)} on ${nice(doc.transport.date)}.`:`Our transport coordinator (${esc(COORD.name)}, ${esc(COORD.phone)}) will book your ${esc(doc.transport.mode.toLowerCase())} from ${esc(doc.transport.from)} on ${nice(doc.transport.date)} and send you the price on WhatsApp.`}</span>${coordBtn(`Assalaamu alaikum, I've booked ${doc.id} on mvkotari and requested transport.`,true)}</div>`:''}
  <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="#trips" data-close>My bookings</a><a class="btn ghost" href="#admin" data-close>mvkotari’s payment check</a></div>`);
  C.ci=C.co='';C.slip='';C.ref=newRef();$('#b-prev').classList.add('hide');$('#bform').reset();renderCal()}
 function openDlg(h){$('#dlg').innerHTML=h;$('#ovl').classList.remove('hide');$('#dlg').querySelectorAll('[data-close]').forEach(a=>a.addEventListener('click',closeDlg));$('#dlg').querySelector('a,button')?.focus()}
@@ -685,16 +729,18 @@ function bItem(b,ownerMode){const r=roomById(b.room)||{title:'Removed listing',i
  if(ownerMode){
   if(b.status==='pending'&&b.pay!=='prepaid')acts+=`<button class="btn sm" data-acc="${esc(b.id)}">Accept</button><button class="btn ghost sm" data-dec="${esc(b.id)}">Decline</button>`;
   if(b.pay==='transfer'&&b.payStatus==='sent'&&b.status!=='declined')acts+=`<button class="btn sm" data-rcv="${esc(b.id)}">Mark payment received</button>`;
+  if(b.transport&&b.transport.type==='pickup'&&b.transport.status!=='arranged'&&b.status!=='declined')acts+=`<button class="btn ghost sm" data-trok="${esc(b.id)}">Pickup arranged</button>`;
   acts+=`<a class="btn wa sm" target="_blank" rel="noopener" href="${esc(wa(b.phone,`Assalaamu alaikum ${b.guest}, this is ${o.name} about your mvkotari booking ${b.id} (${nice(b.ci)}–${nice(b.co)}).`))}">${WAIC}WhatsApp guest</a>`}
  else{
   if(b.pay==='prepaid'&&b.payStatus==='rejected')acts+=`<div class="paybox"><span class="muted" style="font-size:14px">${esc(b.rejectNote||'We couldn’t match your slip to this booking.')} Upload a clearer slip for ${mvr(b.total)} with reference ${esc(b.id)}.</span><label class="btn sm">Upload new slip<input type="file" accept="image/*" data-reslip="${esc(b.id)}" class="hide"></label></div>`;
   if(b.pay==='transfer'&&b.payStatus==='unpaid'&&b.status!=='declined')acts+=`<div class="paybox"><span class="muted" style="font-size:14px">Send ${mvr(b.total)} to ${esc(o.bank||'')} ${esc(o.acct||'')} (${esc(o.name)}), reference ${esc(b.id)}</span><div style="display:flex;gap:8px;flex-wrap:wrap"><input placeholder="Transfer reference (optional)" maxlength="40" data-ref="${esc(b.id)}"><button class="btn sm" data-paid="${esc(b.id)}">I’ve paid</button></div></div>`;
   const t=b.payStatus==='sent'?`Assalaamu alaikum, I've transferred ${mvr(b.total)} for mvkotari booking ${b.id}${b.payRef?' (ref '+b.payRef+')':''}. Sending the slip here.`:`Assalaamu alaikum, about my mvkotari booking ${b.id} (${nice(b.ci)}–${nice(b.co)}).`;
+  if(b.transport&&b.transport.type==='trip')acts+=coordBtn(`Assalaamu alaikum, about transport for my mvkotari booking ${b.id} (${nice(b.ci)}).`,true);
   acts+=`<a class="btn wa sm" target="_blank" rel="noopener" href="${esc(wa(o.wa||o.phone,t))}">${WAIC}${b.payStatus==='sent'?'Send slip on WhatsApp':'WhatsApp host'}</a><a class="btn ghost sm" href="#room-${esc(b.room)}">View room</a>`}
  return `<div class="item"><div class="th">${r.ph?img(r.ph[0],r):art(r,'room')}</div><div><h3>${esc(ownerMode?b.guest:r.title)}</h3>
  <div class="meta">${ownerMode?esc(r.title)+' · ':esc(place(r))+' · '}${nice(b.ci)} → ${nice(b.co)} · ${+b.nights} night${b.nights>1?'s':''} · ${+b.guests} guest${b.guests>1?'s':''} · ${mvr(b.total)}</div>
  ${ownerMode?`<div class="meta">${esc(b.phone)}${b.note?' · “'+esc(b.note)+'”':''}</div>`:''}
- <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="st ${esc(b.status)}">${esc(stText(b))}</span><span class="st p-${pc}">${esc(pl)}</span><span class="muted" style="font-size:13px">Ref ${esc(b.id)}</span></div></div>
+ <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="st ${esc(b.status)}">${esc(stText(b))}</span><span class="st p-${pc}">${esc(pl)}</span>${b.transport&&b.transport.type!=='none'?`<span class="st p-tr">${esc(trLabel(b.transport))}</span>`:''}<span class="muted" style="font-size:13px">Ref ${esc(b.id)}</span></div>${b.transport&&ownerMode&&b.transport.type==='pickup'?`<div class="meta" style="margin-top:4px">Pickup from ${esc(b.transport.from)}, ${nice(b.transport.date)}, ${esc(b.transport.time)}${b.transport.info?' · '+esc(b.transport.info):''}</div>`:''}</div>
  <div class="acts">${acts}</div></div>`}
 function renderTrips(){const L=allB().filter(b=>mine.has(b.id)).sort((a,b)=>b.created-a.created);
  $('#trips').innerHTML=L.length?L.map(b=>bItem(b,false)).join(''):`<div class="empty">You haven’t sent any requests yet. <a href="#explore">Find a room</a></div>`}
@@ -777,13 +823,15 @@ function locMap(r){const[la,lo]=geoOf(r.island);const x=X(lo),y=Y(la);
 function aItem(b){const r=roomById(b.room)||{title:'Removed listing'};const o=ownerOf(r);const[pc,pl]=payLabel(b);const u=safeSlip(b.slip);
  return `<div class="item"><div>${u?`<button class="slipth" data-slip="${esc(b.id)}" aria-label="View slip"><img src="${u}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:8px"></button>`:'<div class="slipth" style="display:grid;place-items:center;font-size:11px;color:var(--mute)">No image</div>'}</div>
  <div><h3>${mvr(b.total)} · ${esc(b.guest)}</h3><div class="meta">Ref ${esc(b.id)}${b.payRef?' · bank ref '+esc(b.payRef):''} · ${esc(r.title)} (${esc(o.name)}) · ${nice(b.ci)} → ${nice(b.co)}</div>
- <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><span class="st p-${pc}">${esc(pl)}</span><span class="st ${esc(b.status)}">${esc(stText(b))}</span></div></div>
- <div class="acts">${b.payStatus==='review'?`<button class="btn sm" data-ver="${esc(b.id)}">Verify payment</button><button class="btn ghost sm" data-rej="${esc(b.id)}">Reject</button>`:''}<a class="btn wa sm" target="_blank" rel="noopener" href="${esc(wa(b.phone,`Assalaamu alaikum ${b.guest}, this is mvkotari about your booking ${b.id}.`))}">${WAIC}Guest</a></div></div>`}
+ <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><span class="st p-${pc}">${esc(pl)}</span><span class="st ${esc(b.status)}">${esc(stText(b))}</span>${b.transport&&b.transport.type!=='none'?`<span class="st p-tr">${esc(trLabel(b.transport))}</span>`:''}</div>${b.transport&&b.transport.type==='trip'?`<div class="meta" style="margin-top:4px">Trip: ${esc(b.transport.mode)} from ${esc(b.transport.from)}, ${nice(b.transport.date)}, ${esc(b.transport.time)}, ${+b.guests} traveller${b.guests>1?'s':''}${b.transport.info?' · '+esc(b.transport.info):''}</div>`:''}</div>
+ <div class="acts">${b.transport&&b.transport.type==='trip'&&b.transport.status!=='arranged'?`<button class="btn ghost sm" data-trok="${esc(b.id)}">Trip booked</button>`:''}${b.payStatus==='review'?`<button class="btn sm" data-ver="${esc(b.id)}">Verify payment</button><button class="btn ghost sm" data-rej="${esc(b.id)}">Reject</button>`:''}<a class="btn wa sm" target="_blank" rel="noopener" href="${esc(wa(b.phone,`Assalaamu alaikum ${b.guest}, this is mvkotari about your booking ${b.id}.`))}">${WAIC}Guest</a></div></div>`}
 function renderAdmin(){const P=allB().filter(b=>b.pay==='prepaid');const Q=P.filter(b=>b.payStatus==='review').sort((a,b)=>a.created-b.created),D=P.filter(b=>b.payStatus!=='review').sort((a,b)=>b.created-a.created);
  const ver=P.filter(b=>b.payStatus==='verified').reduce((s,b)=>s+b.total,0),rev=Q.reduce((s,b)=>s+b.total,0);
- $('#akpis').innerHTML=`<div class="kpi ${Q.length?'hot':''}"><b>${Q.length}</b><span class="muted">slip${Q.length===1?'':'s'} to check</span></div><div class="kpi"><b>${mvr(rev)}</b><span class="muted">waiting to be verified</span></div><div class="kpi"><b>${mvr(ver)}</b><span class="muted">verified and held for owners</span></div><div class="kpi"><b>${P.filter(b=>b.payStatus==='rejected').length}</b><span class="muted">slips rejected</span></div>`;
+ $('#akpis').innerHTML=`<div class="kpi ${Q.length?'hot':''}"><b>${Q.length}</b><span class="muted">slip${Q.length===1?'':'s'} to check</span></div><div class="kpi"><b>${mvr(rev)}</b><span class="muted">waiting to be verified</span></div><div class="kpi"><b>${mvr(ver)}</b><span class="muted">verified and held for owners</span></div><div class="kpi ${P.some(b=>b.transport&&b.transport.type==='trip'&&b.transport.status!=='arranged')?'hot':''}"><b>${P.filter(b=>b.transport&&b.transport.type==='trip'&&b.transport.status!=='arranged').length}</b><span class="muted">trips from Malé to book (transport coordinator)</span></div>`;
  $('#aq').innerHTML=Q.length?Q.map(aItem).join(''):'<div class="empty">No slips waiting. Make a booking from any room to see one arrive here.</div>';
  $('#adone').innerHTML=D.length?D.map(aItem).join(''):'<div class="empty">Nothing checked yet.</div>'}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-trok]');if(!t)return;const b=allB().find(x=>x.id===t.dataset.trok);if(!b)return;t.disabled=true;
+ updateB(b,{transport:{...b.transport,status:'arranged'}}).then(()=>{toast(`Transport for ${b.id} marked as arranged. ${b.guest} has been notified.`);refresh()})});
 $('#v-admin').addEventListener('click',e=>{const t=e.target.closest('[data-slip],[data-ver],[data-rej]');if(!t)return;const id=t.dataset.slip||t.dataset.ver||t.dataset.rej;const b=allB().find(x=>x.id===id);if(!b)return;
  if(t.dataset.slip)return showSlip(b);t.disabled=true;
  if(t.dataset.ver)updateB(b,{payStatus:'verified',status:'confirmed',decided:Date.now()}).then(()=>toast(`Payment verified. ${b.id} is confirmed and ${ownerOf(roomById(b.room)||{}).name} has been notified.`));
