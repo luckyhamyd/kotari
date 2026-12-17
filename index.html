@@ -117,6 +117,8 @@ nav a[aria-current=page]{background:rgba(255,255,255,.12);color:#fff}
 #map text{font-family:Outfit,sans-serif}.reef{fill:light-dark(#bfeaf0,#0f4a5c)}
 .maphead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+.getthere{display:grid;gap:10px;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--card);margin-bottom:18px}
+.gtr{display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;align-items:start}.gtr svg{color:var(--lagd);margin-top:2px}.gtr p{margin:2px 0 0;color:var(--mute);font-size:15px}
 .locmap{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px;align-items:center;padding:14px;border-radius:16px;background:light-dark(#dff4f7,#0a3443)}
 .locmap svg{width:110px;height:auto}
 @media(max-width:760px){.mapv{grid-template-columns:minmax(0,1fr)}.mapbox{position:static}.mapbox svg{max-height:70vh}}
@@ -135,6 +137,7 @@ nav a[aria-current=page]{background:rgba(255,255,255,.12);color:#fff}
     </div>
   </div>
   <div class="rescount" id="rescount"></div>
+  <div id="gt"></div>
   <div class="mapv hide" id="mapv"><div class="mapbox"><svg id="map" viewBox="0 0 440 880" role="img" aria-label="Map of the Maldives with a pin for each island that has rooms"></svg><p class="muted" style="font-size:13px;margin:6px 0 0">Map not to scale. Tap a pin to see that island’s rooms.</p></div><div><div class="maphead" id="maphead"></div><div class="mgrid" id="mgrid"></div></div></div>
   <div class="grid" id="grid"></div>
 </section>
@@ -356,17 +359,79 @@ const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','De
 const nice=s=>{const d=parse(s);return d.getDate()+' '+MON[d.getMonth()]};
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 
-const ISLANDS=[
- ['Malé','Kaafu',['Henveiru','Galolhu','Machchangoalhi','Maafannu']],
- ['Hulhumalé','Kaafu',['Phase 1','Phase 2']],
- ['Villimalé','Kaafu',[]],['Maafushi','Kaafu',[]],['Thulusdhoo','Kaafu',[]],['Dhiffushi','Kaafu',[]],
- ['Ukulhas','Alif Alif',[]],['Dhigurah','Alif Dhaalu',[]],['Fulidhoo','Vaavu',[]],['Kulhudhuffushi','Haa Dhaalu',[]],
- ['Fuvahmulah','Gnaviyani',['Dhadimagu','Dhiguvaandu','Dhoondigan','Funaadu','Hoadhadu','Maadhadu','Maalegan','Miskimagu']],
- ['Thinadhoo','Gaafu Dhaalu',[]],
- ['Addu City','Seenu',['Hithadhoo','Maradhoo','Maradhoo-Feydhoo','Feydhoo','Gan','Hulhudhoo','Meedhoo']]];
-const ATOLL=Object.fromEntries(ISLANDS.map(([i,a])=>[i,a]));
-const WARDS=Object.fromEntries(ISLANDS.map(([i,,w])=>[i,w]));
-const place=r=>(r.ward?r.ward+', ':'')+r.island;
+/* ---------- all inhabited islands (Maldives Bureau of Statistics, Statistical Yearbook 2026, table 3.5) ---------- */
+const ATOLL_LIST=[
+ ['MC','Malé City','Malé City',[['Malé',['Henveiru','Galolhu','Machchangoalhi','Maafannu']],['Hulhumalé',['Phase 1','Phase 2']],['Villimalé',[]]]],
+ ['HA','Haa Alif','North Thiladhunmathi',['Baarah','Dhidhdhoo','Filladhoo','Hoarafushi','Ihavandhoo','Kelaa','Maarandhoo','Mulhadhoo','Muraidhoo','Thakandhoo','Thuraakunu','Uligamu','Utheemu','Vashafaru']],
+ ['HDh','Haa Dhaal','South Thiladhunmathi',['Finey','Hanimaadhoo','Hirimaradhoo','Kulhudhuffushi','Kumundhoo','Kuribi','Makunudhoo','Naivaadhoo','Nellaidhoo','Neykurendhoo','Nolhivaram','Nolhivaranfaru','Vaikaradhoo']],
+ ['Sh','Shaviyani','North Miladhunmadulu',['Bileffahi','Feevah','Feydhoo','Foakaidhoo','Funadhoo','Goidhoo','Kanditheemu','Komandoo','Lhaimagu','Maaungoodhoo','Maroshi','Milandhoo','Narudhoo','Noomaraa']],
+ ['N','Noonu','South Miladhunmadulu',['Fodhdhoo','Henbandhoo','Holhudhoo','Kendhikulhudhoo','Kudafari','Landhoo','Lhohi','Maafaru','Maalhendhoo','Magoodhoo','Manadhoo','Miladhoo','Velidhoo']],
+ ['R','Raa','North Maalhosmadulu',['Alifushi','Angolhitheemu','Dhuvaafaru','Fainu','Hulhudhuffaaru','Inguraidhoo','Innamaadhoo','Kandholhudhoo','Kinolhas','Maakurathu','Maduvvari','Meedhoo','Rasgetheemu','Rasmaadhoo','Ungoofaaru','Vaadhoo']],
+ ['B','Baa','South Maalhosmadulu',['Dharavandhoo','Dhonfanu','Eydhafushi','Fehendhoo','Fulhadhoo','Goidhoo','Hithaadhoo','Kamadhoo','Kendhoo','Kihaadhoo','Kudarikilu','Maalhos','Thulhaadhoo']],
+ ['Lh','Lhaviyani','Faadhippolhu',['Hinnavaru','Kurendhoo','Naifaru','Olhuvelifushi']],
+ ['K','Kaafu','Malé Atoll',['Dhiffushi','Gaafaru','Gulhi','Guraidhoo','Himmafushi','Huraa','Kaashidhoo','Maafushi','Thulusdhoo']],
+ ['AA','Alif Alif','North Ari Atoll',['Bodufolhudhoo','Feridhoo','Himandhoo','Maalhos','Mathiveri','Rasdhoo','Thoddoo','Ukulhas']],
+ ['ADh','Alif Dhaal','South Ari Atoll',['Dhangethi','Dhidhdhoo','Dhigurah','Fenfushi','Hangnaameedhoo','Kunburudhoo','Maamigili','Mahibadhoo','Mandhoo','Omadhoo']],
+ ['V','Vaavu','Felidhu Atoll',['Felidhoo','Fulidhoo','Keyodhoo','Rakeedhoo','Thinadhoo']],
+ ['M','Meemu','Mulakatholhu',['Dhiggaru','Kolhufushi','Maduvvari','Mulah','Muli','Naalaafushi','Raimandhoo','Veyvah']],
+ ['F','Faafu','North Nilandhe Atoll',['Bileddhoo','Dharanboodhoo','Feeali','Magoodhoo','Nilandhoo']],
+ ['Dh','Dhaalu','South Nilandhe Atoll',['Bandidhoo','Hulhudheli','Kudahuvadhoo','Maaenboodhoo','Meedhoo','Rinbudhoo','Vaanee']],
+ ['Th','Thaa','Kolhumadulu',['Buruni','Dhiyamigili','Gaadhiffushi','Guraidhoo','Hirilandhoo','Kadoodhoo','Kinbidhoo','Madifushi','Omadhoo','Thimarafushi','Vandhoo','Veymandoo','Vilufushi']],
+ ['L','Laamu','Hadhdhunmathi',['Dhanbidhoo','Fonadhoo','Gan','Hithadhoo','Isdhoo','Kalaidhoo','Kunahandhoo','Maabaidhoo','Maamendhoo','Maavah','Mundoo']],
+ ['GA','Gaafu Alif','North Huvadhu Atoll',['Dhaandhoo','Dhevvadhoo','Gemanafushi','Kanduhulhudhoo','Kodey','Kolamaafushi','Maamendhoo','Nilandhoo','Villingili']],
+ ['GDh','Gaafu Dhaal','South Huvadhu Atoll',['Fares-Maathodaa','Fiyoari','Gadhdhoo','Hoandedhdhoo','Madaveli','Nadellaa','Rathafandhoo','Thinadhoo','Vaadhoo']],
+ ['Gn','Gnaviyani','Fuvahmulah City',[['Fuvahmulah',['Dhadimagu','Dhiguvaandu','Dhoondigan','Funaadu','Hoadhadu','Maadhadu','Maalegan','Miskimagu']]]],
+ ['S','Seenu','Addu City',[['Addu City',['Hithadhoo','Maradhoo','Maradhoo-Feydhoo','Feydhoo','Gan','Hulhudhoo','Meedhoo']]]]];
+// names that appear in more than one atoll get the atoll code added, e.g. "Thinadhoo (GDh)"
+const ISLANDS=(()=>{const cnt={};for(const[, , ,L]of ATOLL_LIST)for(const x of L){const n=Array.isArray(x)?x[0]:x;cnt[n]=(cnt[n]||0)+1}
+ const out=[];for(const[code,atoll,geo,L]of ATOLL_LIST)for(const x of L){const n=Array.isArray(x)?x[0]:x,w=Array.isArray(x)?x[1]:[];out.push({id:cnt[n]>1?`${n} (${code})`:n,name:n,code,atoll,geo,wards:w})}return out})();
+const ISL=Object.fromEntries(ISLANDS.map(i=>[i.id,i]));
+const atollName=id=>{const i=ISL[id];if(!i)return'';return i.code==='MC'?'Malé City':i.code==='S'?'Addu City, Seenu':i.code==='Gn'?'Fuvahmulah City, Gnaviyani':i.atoll+' Atoll'};
+const ATOLL=Object.fromEntries(ISLANDS.map(i=>[i.id,i.atoll]));
+const WARDS=Object.fromEntries(ISLANDS.map(i=>[i.id,i.wards]));
+
+/* ---------- getting there (checked December 2026: RTL rollout, domestic airports, Malé ferries) ---------- */
+const RTL_TXT={
+ yes:'RTL high-speed public ferries run between the islands of this atoll. Book a seat in the RTL app or on the RTL website; one-way fares are roughly MVR 30–93.',
+ soon:'RTL public ferries are not running in this atoll yet. The government expects to start by early 2027.',
+ no:'RTL public ferries are not running in this atoll yet. The government says the expansion is in progress.'};
+const TRANS={
+ MC:{rtl:null,air:'Velana International Airport is on Hulhulé, right next to Malé.',sea:'Ferries run often between Malé and Villimalé, and the airport ferry crosses to Malé for about MVR 15.',road:'The Sinamalé Bridge joins Malé, Hulhulé and Hulhumalé, with buses and taxis between them.'},
+ HA:{rtl:'yes',air:'Fly from Malé to Hanimaadhoo International Airport (Haa Dhaal) or Hoarafushi Airport.',sea:'From the airport, continue by RTL ferry or a hired speedboat.'},
+ HDh:{rtl:'yes',air:'Fly from Malé to Hanimaadhoo International Airport or Kulhudhuffushi Airport.',sea:'From the airport, continue by RTL ferry or a hired speedboat.'},
+ Sh:{rtl:'yes',air:'Fly from Malé to Funadhoo Airport. Hanimaadhoo (Haa Dhaal) is also close.',sea:'From the airport, continue by RTL ferry or a hired speedboat.'},
+ N:{rtl:'yes',air:'Fly from Malé to Maafaru International Airport.',sea:'Continue by RTL ferry or speedboat. Some speedboats also run direct from Malé.'},
+ R:{rtl:'yes',air:'Fly from Malé to Ifuru Airport.',sea:'From Ifuru, continue by RTL ferry or a hired speedboat.'},
+ B:{rtl:'yes',air:'Fly from Malé to Dharavandhoo Airport.',sea:'From Dharavandhoo, continue by RTL ferry or a hired speedboat.'},
+ Lh:{rtl:'yes',air:'Madivaru Airport is in the atoll; check airline schedules.',sea:'Speedboats run between Malé and Naifaru and the other islands, and RTL ferries link the islands.'},
+ K:{rtl:'no',air:'Velana International Airport (Malé) is the nearest airport.',sea:'Shared speedboats run from Malé daily (about 30 minutes to Maafushi). Slower public ferries cost about MVR 20–55 and mostly don’t run on Fridays.'},
+ AA:{rtl:'no',air:'There are no scheduled flights to North Ari; resorts here use seaplanes.',sea:'Shared speedboats and public ferries run from Malé to Rasdhoo, Ukulhas, Thoddoo and the other islands.'},
+ ADh:{rtl:'no',air:'You can fly from Malé to Villa International Airport on Maamigili.',sea:'Shared speedboats and public ferries also run from Malé to Mahibadhoo, Dhigurah and the other islands.'},
+ V:{rtl:'soon',air:'There is no airport in Vaavu.',sea:'Public ferries run from Malé to Fulidhoo (via Maafushi, on alternate days) and to Rakeedhoo, and shared speedboats run from Malé.'},
+ M:{rtl:'soon',air:'Muli has an airport; check airline schedules.',sea:'Shared speedboats run from Malé to the Meemu islands.'},
+ F:{rtl:'yes',air:'There is no airport in Faafu. The nearest is Dhaalu Airport on Kudahuvadhoo.',sea:'An RTL link runs between Nilandhoo (Faafu) and Meedhoo (Dhaalu); speedboats also run from Malé.'},
+ Dh:{rtl:'yes',air:'Fly from Malé to Dhaalu Airport on Kudahuvadhoo.',sea:'Continue by RTL ferry or speedboat. An RTL link also connects Meedhoo with Nilandhoo in Faafu.'},
+ Th:{rtl:'yes',air:'Fly from Malé to Thimarafushi Airport.',sea:'From Thimarafushi, continue by RTL ferry or a hired speedboat.'},
+ L:{rtl:'yes',air:'Fly from Malé to Kadhdhoo Airport.',sea:'RTL ferries reach the other Laamu islands.',road:'A link road joins Kadhdhoo with Fonadhoo and Gan.'},
+ GA:{rtl:'yes',air:'Fly from Malé to Kooddoo Airport.',sea:'From Kooddoo, continue by RTL ferry or a hired speedboat.'},
+ GDh:{rtl:'yes',air:'Fly from Malé to Kaadedhdhoo Airport (a short boat ride from Thinadhoo), Fares-Maathodaa Airport or Maavarulu Airport.',sea:'Continue by RTL ferry or a hired speedboat.'},
+ Gn:{rtl:'yes',air:'Fuvahmulah has its own airport, with flights from Malé.',sea:'RTL ferries link Fuvahmulah with Addu City and Huvadhu Atoll.'},
+ S:{rtl:'yes',air:'Fly from Malé to Gan International Airport.',sea:'RTL ferries link Addu with Fuvahmulah, and boats serve Hulhudhoo and Meedhoo.',road:'A link road joins Gan, Feydhoo, Maradhoo-Feydhoo, Maradhoo and Hithadhoo, with buses and taxis.'}};
+const OWN_AIRPORT={'Hanimaadhoo':'Hanimaadhoo International Airport','Kulhudhuffushi':'Kulhudhuffushi Airport','Hoarafushi':'Hoarafushi Airport','Funadhoo':'Funadhoo Airport','Maafaru':'Maafaru International Airport','Dharavandhoo':'Dharavandhoo Airport','Maamigili':'Villa International Airport Maamigili','Kudahuvadhoo':'Dhaalu Airport','Thimarafushi':'Thimarafushi Airport','Fares-Maathodaa':'Fares-Maathodaa Airport','Fuvahmulah':'Fuvahmulah Airport','Muli':'Muli Airport'};
+const TIC={air:'M2 16l20-6-2-3-7 2-6-6H5l3 7-4 1-2-2H0l2 5z',rtl:'M3 15h18l-2 4H5zM6 15V9h10l3 6M9 5h4v4',sea:'M2 17c2 0 2-1 4-1s2 1 4 1 2-1 4-1 2 1 4 1 2-1 4-1M5 13l2-5h9l4 5',road:'M4 17h16M6 17V9a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8M8 11h8M7 20v-2M17 20v-2'};
+const tic=k=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${TIC[k]}"/></svg>`;
+function gettingThere(id,ward){
+ const i=ISL[id];if(!i)return'';const t=TRANS[i.code]||{};const rows=[];
+ const own=OWN_AIRPORT[i.name]||(i.code==='S'&&ward==='Gan'?'Gan International Airport':'');
+ rows.push(['air','Flights',own?`${i.name}${ward?' ('+ward+')':''} has its own airport: ${own}, with flights from Malé.`:t.air]);
+ if(t.rtl)rows.push(['rtl','RTL public ferry',RTL_TXT[t.rtl]]);
+ if(t.sea)rows.push(['sea','Boats and ferries',t.sea]);
+ if(t.road)rows.push(['road','By road',t.road]);
+ return `<div class="getthere"><h3>Getting to ${esc(i.name)}</h3><p class="muted" style="margin:2px 0 6px;font-size:14px">${esc(i.atoll)} (${esc(i.code)}) · ${esc(i.geo)}</p>
+ ${rows.map(([k,h,x])=>`<div class="gtr">${tic(k)}<div><b>${esc(h)}</b><p>${esc(x)}</p></div></div>`).join('')}
+ <p class="muted" style="font-size:13px;margin:8px 0 0">Schedules change and boats depend on the weather. Check the RTL app, the airline or the island council before you travel, and ask your host on WhatsApp about pickup.</p></div>`}
+
+const place=r=>(r.ward?r.ward+', ':'')+(ISL[r.island]?.name||r.island);
 const waNum=p=>{let d=String(p||'').replace(/\D/g,'');if(d.length===7)d='960'+d;return d};
 const wa=(p,t)=>`https://wa.me/${waNum(p)}?text=${encodeURIComponent(t)}`;
 const WAIC='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.2c0-.1-.2-.2-.5-.3z"/></svg>';
@@ -413,7 +478,7 @@ const ROOMS=[
  {id:'addu-gan',title:'Guesthouse room near the Gan link road',type:'Guesthouse',island:'Addu City',ward:'Gan',price:950,guests:3,bath:'Private',am:['ac','wifi','hot','breakfast','pickup','sea'],owner:'o4',pal:['#fff1d6','#0b8a97','#ff5a3c'],view:'sea',desc:'Five minutes from Gan airport, with airport pickup included. Good for work trips to the south.'},
  {id:'addu-meedhoo',title:'Simple room in Meedhoo',type:'Room in home',island:'Addu City',ward:'Meedhoo',price:500,guests:2,bath:'Shared',am:['wifi','hot','parking'],owner:'o6',pal:['#ebe9dc','#ff5a3c','#073f56'],view:'garden',desc:'Budget room for a family visit or a wedding in Meedhoo. There is a fan and a shared bathroom, and the beach is close by.'},
  {id:'fuvahmulah-funaadu',title:'Apartment near the harbour',type:'Apartment',island:'Fuvahmulah',ward:'Funaadu',price:1000,guests:4,bath:'Private',am:['ac','wifi','hot','kitchen','parking'],owner:'o1',pal:['#e4f0f6','#c2850a','#0b8a97'],view:'city',desc:'Two-room apartment a short walk from the harbour and the airport road. It has a kitchen and space to park a scooter.'},
- {id:'thinadhoo-family',title:'Family apartment by the harbour',type:'Apartment',island:'Thinadhoo',price:1300,guests:6,bath:'Private',am:['ac','wifi','hot','kitchen','tv','laundry','parking'],owner:'o5',pal:['#fbefe6','#0b8a97','#ff5a3c'],view:'sea',desc:'Two bedrooms and a living room facing the harbour. It suits big families visiting for weddings and events.'}];
+ {id:'thinadhoo-family',title:'Family apartment by the harbour',type:'Apartment',island:'Thinadhoo (GDh)',price:1300,guests:6,bath:'Private',am:['ac','wifi','hot','kitchen','tv','laundry','parking'],owner:'o5',pal:['#fbefe6','#0b8a97','#ff5a3c'],view:'sea',desc:'Two bedrooms and a living room facing the harbour. It suits big families visiting for weddings and events.'}];
 
 const PH={'male-henveiru':['bed10','bath2'],'male-maafannu':['bed6','bath3'],'hulhumale-p2':['liv3','bed16','bath1'],'hulhumale-beach':['bed13','bath4'],'villimale-garden':['bed2','bath2'],'maafushi-double':['bed14','bath1'],'thulusdhoo-surf':['bed5','bath4'],'dhiffushi-family':['bed8','bath3'],'ukulhas-twin':['bed11','bath2'],'fulidhoo-home':['bed17','bath3'],'dhigurah-long':['bed3','bath1'],'hithadhoo-apt':['liv2','bed7','bath4'],'feydhoo-room':['bed4','bath2'],'fuvahmulah-thoondu':['bed9','bath1'],'kulhudhuffushi-harbour':['bed12','bath3'],'male-galolhu':['bed1','bath4'],'male-machchangoalhi':['liv1','bed15','bath2'],'hulhumale-p2-room':['bed18','bath1'],'addu-maradhoo':['bed7','bath3'],'addu-gan':['bed15','bath4'],'addu-meedhoo':['det1','bath2'],'fuvahmulah-funaadu':['bed16','bath1'],'thinadhoo-family':['liv3','bed18','bath3']};
 for(const r of ROOMS)r.ph=PH[r.id];
@@ -489,7 +554,8 @@ let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.remove(
 
 /* ---------- explore ---------- */
 const S={island:'',ward:'',ci:'',co:'',g:2,type:'all',max:2000,sort:'price'};
-function fillIslands(){const o=ISLANDS.map(([i,a])=>`<option value="${esc(i)}">${esc(i)} · ${esc(a)}</option>`).join('');$('#s-island').insertAdjacentHTML('beforeend',o);$('#l-island').innerHTML=o;fillWards('#s-ward','',true);fillWards('#l-ward',$('#l-island').value,false);
+function fillIslands(){const o=ATOLL_LIST.map(([code,atoll,geo])=>`<optgroup label="${esc(atoll)} (${esc(code)})${geo!==atoll?' · '+esc(geo):''}">${ISLANDS.filter(i=>i.code===code).map(i=>`<option value="${esc(i.id)}">${esc(i.name)}</option>`).join('')}</optgroup>`).join('');
+ $('#s-island').insertAdjacentHTML('beforeend',o);$('#l-island').innerHTML=o;fillWards('#s-ward','',true);fillWards('#l-ward',$('#l-island').value,false);
  $('#pop').insertAdjacentHTML('beforeend',['Malé','Hulhumalé','Addu City','Fuvahmulah','Maafushi'].map(i=>`<button type="button" data-i="${esc(i)}">${esc(i)}</button>`).join(''))}
 function fillWards(sel,isl,any){const w=WARDS[isl]||[];const e=$(sel);e.innerHTML=(any||!w.length?`<option value="">${w.length?'All wards':'No wards'}</option>`:'')+w.map(x=>`<option>${esc(x)}</option>`).join('');e.disabled=!w.length}
 function card(r){const B=blocked(r);const freeTonight=!B.has(TODAY);
@@ -501,8 +567,9 @@ function renderGrid(){
  let L=filtered(false);const dated=S.ci&&S.co&&S.co>S.ci;
  const k=S.sort.replace('-',''),dir=S.sort[0]==='-'?-1:1;L.sort((a,b)=>(a[k]>b[k]?1:a[k]<b[k]?-1:0)*dir);
  $('#rescount').textContent=`${L.length} stay${L.length===1?'':'s'}${S.island?' in '+(S.ward?S.ward+', ':'')+S.island:' across the Maldives'}${dated?`, free ${nice(S.ci)} – ${nice(S.co)}`:''}`;
- if(typeof mapOn!=='undefined'&&mapOn){renderMap();return}
- $('#grid').innerHTML=L.length?L.map(card).join(''):`<div class="empty">Nothing matches those filters. Try different dates or another island.</div>`}
+ if(typeof mapOn!=='undefined'&&mapOn){$('#gt').innerHTML='';renderMap();return}
+ $('#gt').innerHTML=S.island?gettingThere(S.island,S.ward):'';
+ $('#grid').innerHTML=L.length?L.map(card).join(''):`<div class="empty">${S.island?`No rooms listed on ${esc(ISL[S.island]?.name||S.island)} yet${S.ci?' for those dates':''}. Know a host there? <a href="https://docs.google.com/forms/d/e/1FAIpQLSeo6I_dBxs54G0XeLez-Zxf6XKoUZBEwVAu06VJWbjJgIPfiA/viewform" target="_blank" rel="noopener">They can register their room for free</a>.`:'Nothing matches those filters. Try different dates or another island.'}</div>`}
 
 /* ---------- room ---------- */
 let C={off:0,ci:'',co:'',room:null};
@@ -519,11 +586,12 @@ function roomView(id){
   <div class="galw"><div class="gal" id="gal">${slides.map(x=>`<div>${x[0]}</div>`).join('')}</div>
    <button class="gb gp" id="gp" aria-label="Previous photo">‹</button><button class="gb gn" id="gn" aria-label="Next photo">›</button><span class="gcap" id="gcap">1 / ${N} · ${esc(caps[0])}</span></div>
   <div class="rinfo">
-   <div><div class="meta">${esc(r.type)} · ${esc(place(r))} · ${esc(ATOLL[r.island]||'')} Atoll</div><h1 style="font-size:clamp(28px,4vw,40px);margin-top:6px">${esc(r.title)}</h1></div>
+   <div><div class="meta">${esc(r.type)} · ${esc(place(r))} · ${esc(atollName(r.island))}</div><h1 style="font-size:clamp(28px,4vw,40px);margin-top:6px">${esc(r.title)}</h1></div>
    <div class="facts"><span>Up to ${+r.guests} guest${r.guests>1?'s':''}</span><span>${esc(r.bath)} bathroom</span><span>Check-in from 14:00</span><span>Check-out by 12:00</span></div>
    <div class="host"><div class="av" style="background:${esc(o.col)}">${esc(o.name[0])}</div><div style="flex:1"><b>Hosted by ${esc(o.name)}</b><div class="muted" style="font-size:14px">Host since ${esc(o.since)} · paid in advance through mvkotari</div></div><a class="btn wa" href="${esc(wa(o.wa||o.phone,`Assalaamu alaikum, I'm asking about "${r.title}" on mvkotari.`))}" target="_blank" rel="noopener">${WAIC}Ask on WhatsApp</a></div>
    <p style="margin:0;font-size:17px">${esc(r.desc||'')}</p>
    ${locMap(r)}
+   ${gettingThere(r.island,r.ward)}
    <div><h3 style="margin-bottom:10px">What this place offers</h3><div class="am">${(r.am||[]).map(k=>`<div>${ic(k)}${esc(AM[k]||k)}</div>`).join('')}</div></div>
    <div><h3 style="margin-bottom:8px">House rules</h3><ul class="rules"><li>Show your Maldivian national ID card at check-in</li><li>No smoking indoors</li><li>Please keep noise down after 23:00</li><li>Free cancellation up to 24 hours before check-in</li></ul></div>
   </div></div>
@@ -674,8 +742,10 @@ $('#lform').onsubmit=async e=>{e.preventDefault();const d=draft(),err=$('#l-err'
 
 
 /* ---------- map ---------- */
-const GEO={'Malé':[4.18,73.5],'Hulhumalé':[4.25,73.575],'Villimalé':[4.12,73.43],'Maafushi':[3.943,73.49],'Thulusdhoo':[4.374,73.651],'Dhiffushi':[4.442,73.713],'Ukulhas':[4.215,72.862],'Dhigurah':[3.533,72.926],'Fulidhoo':[3.68,73.414],'Kulhudhuffushi':[6.622,73.07],'Fuvahmulah':[-0.298,73.424],'Thinadhoo':[0.53,72.996],'Addu City':[-0.63,73.16]};
+const GEO={'Malé':[4.18,73.5],'Hulhumalé':[4.25,73.575],'Villimalé':[4.12,73.43],'Maafushi':[3.943,73.49],'Thulusdhoo':[4.374,73.651],'Dhiffushi':[4.442,73.713],'Ukulhas':[4.215,72.862],'Dhigurah':[3.533,72.926],'Fulidhoo':[3.68,73.414],'Kulhudhuffushi':[6.622,73.07],'Fuvahmulah':[-0.298,73.424],'Thinadhoo (GDh)':[0.53,72.996],'Addu City':[-0.63,73.16]};
 const ATOLLS=[['Haa Alif',6.95,72.95,.22,.28],['Haa Dhaalu',6.62,73.1,.2,.2],['Shaviyani',6.25,73.22,.18,.22],['Noonu',5.85,73.35,.16,.25],['Raa',5.6,72.95,.2,.32],['Lhaviyani',5.35,73.5,.12,.14],['Baa',5.12,73.05,.2,.22],['Kaafu',4.15,73.5,.16,.42],['Alif Alif',4.2,72.88,.13,.22],['Alif Dhaalu',3.65,72.85,.16,.2],['Vaavu',3.5,73.45,.12,.18],['Faafu',3.22,72.95,.12,.14],['Meemu',2.95,73.55,.13,.2],['Dhaalu',2.85,72.95,.13,.16],['Thaa',2.35,73.18,.2,.22],['Laamu',1.92,73.4,.12,.22],['Gaafu Alif',0.72,73.3,.3,.28],['Gaafu Dhaalu',0.38,73.12,.32,.28],['Gnaviyani',-0.298,73.424,.03,.04],['Seenu',-0.64,73.15,.09,.07]];
+const MAPA={HA:'Haa Alif',HDh:'Haa Dhaalu',Sh:'Shaviyani',N:'Noonu',R:'Raa',B:'Baa',Lh:'Lhaviyani',K:'Kaafu',MC:'Kaafu',AA:'Alif Alif',ADh:'Alif Dhaalu',V:'Vaavu',M:'Meemu',F:'Faafu',Dh:'Dhaalu',Th:'Thaa',L:'Laamu',GA:'Gaafu Alif',GDh:'Gaafu Dhaalu',Gn:'Gnaviyani',S:'Seenu'};
+const geoOf=id=>{if(GEO[id])return GEO[id];const a=ATOLLS.find(x=>x[0]===MAPA[ISL[id]?.code]);return a?[a[1],a[2]]:[4.17,73.5]};
 const X=lon=>14+(lon-72.45)/1.55*300,Y=lat=>(7.35-lat)/8.25*880;
 let mapOn=false;
 function filtered(ignoreIsland){let L=rooms().filter(r=>(ignoreIsland||!S.island||r.island===S.island)&&(ignoreIsland||!S.ward||r.ward===S.ward)&&(S.type==='all'||r.type===S.type)&&r.guests>=S.g&&r.price<=S.max);if(S.ci&&S.co&&S.co>S.ci)L=L.filter(r=>freeFor(r,S.ci,S.co));return L}
@@ -684,7 +754,7 @@ function atollSvg(){return ATOLLS.map(([n,la,lo,rx,ry])=>`<ellipse cx="${X(lo).t
 function renderMap(){
  const all=filtered(true),by={};for(const r of all)(by[r.island]=by[r.island]||[]).push(r);
  const SLOT={'Dhiffushi':286,'Thulusdhoo':306,'Hulhumalé':326,'Malé':346,'Villimalé':366,'Maafushi':386,'Fulidhoo':406};
- const pins=Object.keys(GEO).map(i=>{const L=by[i]||[];if(!L.length)return'';const[la,lo]=GEO[i];const x=X(lo),y=Y(la),on=S.island===i,min=Math.min(...L.map(r=>r.price));
+ const pins=Object.keys(by).map(i=>{const L=by[i]||[];if(!L.length)return'';const[la,lo]=geoOf(i);const x=X(lo),y=Y(la),on=S.island===i,min=Math.min(...L.map(r=>r.price));
   const lab=SLOT[i]?`<path d="M${x} ${y} L312 ${SLOT[i]-4} H316" stroke="var(--mute)" stroke-width=".8" fill="none" opacity=".6"/><text x="319" y="${SLOT[i]}" font-size="11.5"><tspan font-weight="600" style="fill:var(--ink)">${esc(i)}</tspan><tspan style="fill:var(--mute)"> ${L.length} · ${Math.round(min)}+</tspan></text>`
    :`<text x="${x+11}" y="${y-2}" font-size="12" font-weight="600" style="fill:var(--ink)">${esc(i)}</text><text x="${x+11}" y="${y+11}" font-size="10.5" style="fill:var(--mute)">${L.length} · from ${Math.round(min)}</text>`;
   return`<g class="pin${on?' on':''}" data-i="${esc(i)}" tabindex="0" role="button" aria-label="${esc(i)}: ${L.length} stays from ${mvr(min)}"><circle cx="${x}" cy="${y}" r="8" fill="transparent"/>${lab}<circle class="dot" cx="${x}" cy="${y}" r="${on?7:5}" fill="#073f56" stroke="#fff" stroke-width="2"/></g>`}).join('');
@@ -698,9 +768,9 @@ $('#map').addEventListener('click',e=>{const g=e.target.closest('.pin');if(g)pic
 $('#map').addEventListener('keydown',e=>{const g=e.target.closest('.pin');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pickIsland(g.dataset.i)}});
 function setMode(m){mapOn=m;$('#vmap').setAttribute('aria-pressed',m);$('#vlist').setAttribute('aria-pressed',!m);$('#mapv').classList.toggle('hide',!m);$('#grid').classList.toggle('hide',m);$('#rescount').classList.toggle('hide',m);renderGrid()}
 $('#vlist').onclick=()=>setMode(false);$('#vmap').onclick=()=>setMode(true);
-function locMap(r){const[la,lo]=GEO[r.island]||[4.17,73.5];const x=X(lo),y=Y(la);
+function locMap(r){const[la,lo]=geoOf(r.island);const x=X(lo),y=Y(la);
  return `<div class="locmap"><svg viewBox="0 0 300 880" aria-hidden="true">${ATOLLS.map(([n,a,o,rx,ry])=>`<ellipse cx="${X(o)}" cy="${Y(a)}" rx="${rx/1.55*300}" ry="${ry/8.25*880}" class="reef" stroke="#2ec4cf" stroke-width="3"/>`).join('')}<circle cx="${x}" cy="${y}" r="26" fill="#ff5a3c" opacity=".25"/><circle cx="${x}" cy="${y}" r="13" fill="#ff5a3c" stroke="#fff" stroke-width="5"/></svg>
- <div><b>${esc(place(r))}</b><div class="muted">${esc(ATOLL[r.island]||'')} Atoll, Maldives</div><p class="muted" style="font-size:14px;margin:6px 0 0">The host sends exact directions on WhatsApp once your booking is confirmed.</p></div></div>`}
+ <div><b>${esc(place(r))}</b><div class="muted">${esc(atollName(r.island))}, Maldives</div><p class="muted" style="font-size:14px;margin:6px 0 0">The host sends exact directions on WhatsApp once your booking is confirmed.</p></div></div>`}
 
 
 /* ---------- admin payments ---------- */
