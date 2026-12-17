@@ -60,6 +60,10 @@ nav a[aria-current=page]{background:rgba(255,255,255,.12);color:#fff}
 .hero-art svg{width:100%;height:100%;display:block}
 .search{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;background:var(--card);color:var(--ink);padding:14px;border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .search .full{grid-column:1/-1}
+.ipick{position:relative}.ipick input{width:100%;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.ipl{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);margin:0;padding:6px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px rgba(4,24,33,.2);max-height:320px;overflow:auto;min-width:260px}
+.ipo{display:grid;gap:1px;padding:8px 10px;border-radius:10px;cursor:pointer;color:var(--ink)}.ipo span{font-size:13px;color:var(--mute)}.ipo.on,.ipo:hover{background:color-mix(in srgb,var(--lag) 14%,transparent)}
+.iph{padding:6px 10px;font-size:12px;color:var(--mute)}
 .pop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px;color:#cfe9ee;font-size:15px}
 .pop button{min-height:36px;padding:0 14px;border-radius:999px;border:1.5px solid rgba(255,255,255,.35);background:transparent;color:#fff}
 .pop button:hover{background:rgba(255,255,255,.12)}
@@ -784,7 +788,7 @@ $('#lform').onsubmit=async e=>{e.preventDefault();const d=draft(),err=$('#l-err'
  err.textContent='';const pals=[['#eef4f2','#14aebd','#ff5a3c'],['#fbefe6','#0b8a97','#c2850a'],['#e8f1f8','#ff5a3c','#073f56']];
  const doc={...d,owner:'u-'+d.id,pal:pals[Date.now()%3],view:['garden','sea','street'][Date.now()%3],created:Date.now()};delete doc.isNew;
  await saveDoc('listings',d.id,doc);curOwner=doc.owner;ls.set('kotari.owner',curOwner);
- $('#lform').reset();toast('Your room is live. Here is how it looks to guests.');location.hash='room-'+d.id};
+ $('#lform').reset();$('#l-island')._sync?.();toast('Your room is live. Here is how it looks to guests.');location.hash='room-'+d.id};
 
 
 /* ---------- map ---------- */
@@ -808,8 +812,8 @@ function renderMap(){
  const L=filtered(false);
  $('#maphead').innerHTML=`<h3>${S.island?esc((S.ward?S.ward+', ':'')+S.island):'All islands'} · ${L.length} stay${L.length===1?'':'s'}</h3>${S.island?'<button class="btn ghost sm" id="mapall">Show all islands</button>':''}`;
  $('#mgrid').innerHTML=L.length?L.map(card).join(''):'<div class="empty">No rooms match here. Pick another pin or change the filters.</div>';
- $('#mapall')?.addEventListener('click',()=>{S.island=S.ward='';$('#s-island').value='';fillWards('#s-ward','',true);renderGrid()})}
-function pickIsland(i){S.island=S.island===i?'':i;S.ward='';$('#s-island').value=S.island;fillWards('#s-ward',S.island,true);renderGrid()}
+ $('#mapall')?.addEventListener('click',()=>{S.island=S.ward='';$('#s-island').value='';$('#s-island')._sync?.();fillWards('#s-ward','',true);renderGrid()})}
+function pickIsland(i){S.island=S.island===i?'':i;S.ward='';$('#s-island').value=S.island;$('#s-island')._sync?.();fillWards('#s-ward',S.island,true);renderGrid()}
 $('#map').addEventListener('click',e=>{const g=e.target.closest('.pin');if(g)pickIsland(g.dataset.i)});
 $('#map').addEventListener('keydown',e=>{const g=e.target.closest('.pin');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pickIsland(g.dataset.i)}});
 function setMode(m){mapOn=m;$('#vmap').setAttribute('aria-pressed',m);$('#vlist').setAttribute('aria-pressed',!m);$('#mapv').classList.toggle('hide',!m);$('#grid').classList.toggle('hide',m);$('#rescount').classList.toggle('hide',m);renderGrid()}
@@ -837,6 +841,39 @@ $('#v-admin').addEventListener('click',e=>{const t=e.target.closest('[data-slip]
  if(t.dataset.ver)updateB(b,{payStatus:'verified',status:'confirmed',decided:Date.now()}).then(()=>toast(`Payment verified. ${b.id} is confirmed and ${ownerOf(roomById(b.room)||{}).name} has been notified.`));
  else updateB(b,{payStatus:'rejected',rejectNote:'The amount or reference on the slip didn’t match.'}).then(()=>toast(`Slip rejected. ${b.guest} has been asked to upload a new one.`))});
 
+
+/* ---------- island search box (type to find an island or atoll) ---------- */
+const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z]/g,'').replace(/h/g,'').replace(/(.)\1+/g,'$1');
+function attachPicker(sel,allLabel){
+ const wrap=document.createElement('div');wrap.className='ipick';
+ const inp=document.createElement('input');inp.type='text';inp.autocomplete='off';inp.setAttribute('role','combobox');inp.setAttribute('aria-autocomplete','list');inp.setAttribute('aria-expanded','false');
+ inp.placeholder=allLabel?'All islands · type to search':'Type an island or atoll';inp.id=sel.id+'-q';
+ const lb=document.createElement('ul');lb.className='ipl hide';lb.setAttribute('role','listbox');lb.id=sel.id+'-lb';inp.setAttribute('aria-controls',lb.id);
+ sel.classList.add('hide');sel.after(wrap);wrap.append(inp,lb);
+ let hits=[],act=-1;
+ const label=id=>{const i=ISL[id];return i?(i.wards.length||i.code==='MC'?i.name:`${i.name} · ${i.atoll}`):''};
+ const sync=()=>{inp.value=sel.value?label(sel.value):''};
+ const count=id=>rooms().filter(r=>r.island===id).length;
+ function search(q){const n=norm(q);if(!n)return ISLANDS.filter(i=>count(i.id)).sort((a,b)=>count(b.id)-count(a.id)).slice(0,8);
+  const sc=i=>{const a=norm(i.name),t=norm(i.atoll),g=norm(i.geo),c=i.code.toLowerCase(),w=i.wards.map(norm);
+   return a===n?0:a.startsWith(n)?1:w.some(x=>x.startsWith(n))?2:a.includes(n)?3:(t.startsWith(n)||g.startsWith(n)||c===q.trim().toLowerCase())?4:(t.includes(n)||g.includes(n))?5:9};
+  return ISLANDS.map(i=>[sc(i),i]).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||count(b[1].id)-count(a[1].id)||a[1].name.localeCompare(b[1].name)).slice(0,40).map(x=>x[1])}
+ function render(){hits=search(inp.value);act=hits.length?0:-1;
+  const head=!norm(inp.value)?`<li class="iph">${allLabel?'Islands with rooms':'Start typing to search all islands'}</li>`:'';
+  lb.innerHTML=(allLabel&&!norm(inp.value)?`<li role="option" class="ipo" data-v="">${esc(allLabel)}</li>`:'')+head+(hits.length?hits.map((i,k)=>{const c=count(i.id);return`<li role="option" id="${lb.id}-${k}" class="ipo" data-v="${esc(i.id)}"><b>${esc(i.name)}</b><span>${(()=>{const n=norm(inp.value),w=n&&!norm(i.name).includes(n)&&i.wards.find(x=>norm(x).startsWith(n));return w?'Ward '+esc(w)+' · ':''})()}${esc(i.atoll)} (${esc(i.code)})${c?` · ${c} room${c>1?'s':''}`:''}</span></li>`}).join(''):'<li class="iph">No island matches. Check the spelling, or try the atoll name.</li>');
+  lb.classList.remove('hide');inp.setAttribute('aria-expanded','true');mark()}
+ function mark(){const o=[...lb.querySelectorAll('.ipo[data-v]:not([data-v=""])')];o.forEach((x,k)=>x.classList.toggle('on',k===act));if(o[act]){inp.setAttribute('aria-activedescendant',o[act].id);o[act].scrollIntoView({block:'nearest'})}}
+ function choose(v){sel.value=v;sync();close();sel.dispatchEvent(new Event('change',{bubbles:true}))}
+ function close(){lb.classList.add('hide');inp.setAttribute('aria-expanded','false')}
+ inp.addEventListener('focus',()=>{inp.select();render()});inp.addEventListener('input',render);
+ inp.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();if(lb.classList.contains('hide'))render();act=Math.min(act+1,hits.length-1);mark()}
+  else if(e.key==='ArrowUp'){e.preventDefault();act=Math.max(act-1,0);mark()}
+  else if(e.key==='Enter'){if(!lb.classList.contains('hide')){e.preventDefault();if(hits[act])choose(hits[act].id);else if(allLabel&&!norm(inp.value))choose('')}}
+  else if(e.key==='Escape'){close();sync()}});
+ lb.addEventListener('mousedown',e=>{const o=e.target.closest('[data-v]');if(o){e.preventDefault();choose(o.dataset.v)}});
+ inp.addEventListener('blur',()=>setTimeout(()=>{close();if(allLabel&&!inp.value.trim()&&sel.value){sel.value='';sel.dispatchEvent(new Event('change',{bubbles:true}))}sync()},120));
+ sel._sync=sync;sync()}
+
 /* ---------- routing ---------- */
 const VIEWS=['explore','room','trips','owner','list','admin'];
 function route(){const h=location.hash.slice(1)||'explore';const v=h.startsWith('room-')?'room':VIEWS.includes(h)?h:'explore';
@@ -853,7 +890,8 @@ fillIslands();$('#heroart').innerHTML=hero();
 $('#s-ci').min=TODAY;$('#s-co').min=addD(TODAY,1);
 $('#s-ci').onchange=e=>{$('#s-co').min=e.target.value?addD(e.target.value,1):addD(TODAY,1);if($('#s-co').value&&$('#s-co').value<=e.target.value)$('#s-co').value=addD(e.target.value,1)};
 $('#s-island').onchange=e=>fillWards('#s-ward',e.target.value,true);
-$('#pop').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;$('#s-island').value=b.dataset.i;fillWards('#s-ward',b.dataset.i,true);$('#sform').requestSubmit()});
+attachPicker($('#s-island'),'All islands');attachPicker($('#l-island'),null);
+$('#pop').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;$('#s-island').value=b.dataset.i;$('#s-island')._sync?.();fillWards('#s-ward',b.dataset.i,true);$('#sform').requestSubmit()});
 $('#sform').onsubmit=e=>{e.preventDefault();S.island=$('#s-island').value;S.ward=$('#s-ward').value;S.ci=$('#s-ci').value;S.co=$('#s-co').value;S.g=+$('#s-g').value;if(location.hash&&location.hash!=='#explore')location.hash='explore';renderGrid();$('#typebar').scrollIntoView({behavior:'smooth'})};
 $('#typebar').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;S.type=c.dataset.t;document.querySelectorAll('#typebar .chip').forEach(x=>x.setAttribute('aria-pressed',x===c));renderGrid()});
 $('#maxp').oninput=e=>{S.max=+e.target.value;$('#maxv').textContent=mvr(S.max)+(S.max>=2000?'+':'');renderGrid()};
