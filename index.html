@@ -229,6 +229,8 @@ nav a[aria-current=page]{background:rgba(255,255,255,.12);color:#fff}
 .slipprev{max-height:160px;max-width:100%;border-radius:10px;object-fit:contain;justify-self:start;border:1px solid var(--line)}
 .slipth{width:64px;height:64px;border-radius:8px;object-fit:cover;border:1px solid var(--line);cursor:zoom-in;padding:0;background:none}
 .coord{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,#25d366 10%,transparent)}
+.pkrow{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:14px;padding:2px 0 10px;border-bottom:1px solid var(--line)}
+.pkrow input[type=checkbox]{accent-color:var(--lag);width:18px;height:18px;vertical-align:-3px}.pkrow input[type=number]{width:90px;min-height:36px;padding:4px 8px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 .tr{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px 14px;margin:0;display:grid;gap:10px}.tr legend{font-weight:600;padding:0 6px}
 .st.p-tr{background:#e3dcff;color:#3b2a8f}
 .pay{display:grid;gap:8px}.pay label,.idc{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;color:var(--ink);font-size:15px;line-height:1.35;cursor:pointer}
@@ -288,7 +290,7 @@ nav a[aria-current=page]{background:rgba(255,255,255,.12);color:#fff}
   </div>
   <div class="kpis" id="kpis"></div>
   <div class="sect"><h2>Booking requests</h2><div class="list" id="reqs"></div></div>
-  <div class="sect"><h2>Your listings: nights booked in the next 30 days</h2><div class="occ" id="occ"></div></div>
+  <div class="sect"><h2>Your listings</h2><p class="muted" style="margin:-6px 0 4px">Nights booked over the next 30 days, and whether you meet guests at the jetty. Guests only see the pickup option when it’s switched on.</p><div class="occ" id="occ"></div></div>
 </div></main>
 
 <style>
@@ -317,6 +319,11 @@ nav a[aria-current=page]{background:rgba(255,255,255,.12);color:#fff}
       </div>
       <label class="fld">Bathroom<select id="l-bath"><option>Private</option><option>Shared</option></select></label>
       <div class="fld">Amenities<div class="amc" id="l-am"></div></div>
+      <fieldset class="tr"><legend>Jetty pickup</legend>
+       <label class="idc" style="border:0;padding:0"><input type="checkbox" id="l-pick"><span>I can meet guests at the jetty or airport when they arrive</span></label>
+       <label class="fld hide" id="l-pfee-w">Pickup charge (MVR, 0 = free)<input type="number" id="l-pfee" min="0" max="5000" step="10" value="0"></label>
+       <span class="muted" style="font-size:14px">Guests only see the pickup option if you switch this on. You can change it later in your owner dashboard.</span>
+      </fieldset>
       <label class="fld">Description<textarea id="l-desc" rows="4" maxlength="400" placeholder="What makes your place nice to stay in? How far is it from the jetty or the beach?"></textarea></label>
       <div class="two">
         <label class="fld">Your name<input id="l-name" maxlength="40" required></label>
@@ -431,9 +438,11 @@ const tic=k=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke
 const COORD={name:'mvkotari transport desk',phone:'+960 000 0000',wa:'9600000000',hours:'Daily, 8:00 to 22:00',sample:true};
 const coordBtn=(txt,sm)=>`<a class="btn wa${sm?' sm':''}" target="_blank" rel="noopener" href="${esc(wa(COORD.wa,txt||'Assalaamu alaikum, I need help with transport for my mvkotari booking.'))}">${WAIC}Transport coordinator</a>`;
 const coordBox=txt=>`<div class="coord"><div><b>Need help with boats, ferries or flights?</b><div class="muted" style="font-size:14px">${esc(COORD.name)} · WhatsApp ${esc(COORD.phone)} · ${esc(COORD.hours)}${COORD.sample?' (sample contact)':''}</div></div>${coordBtn(txt,true)}</div>`;
-function pickupTxt(r){const i=ISL[r.island]||{};const own=OWN_AIRPORT[i.name]||(i.code==='S'?'Gan International Airport':'');
- const where=i.code==='MC'?'the airport or ferry terminal':own?`${own} or the jetty`:'the jetty';
- return (r.am||[]).includes('pickup')?`Free: the host meets you at ${where}.`:`The host meets you at ${where}. If there’s a charge, the host tells you on WhatsApp.`}
+// the host decides whether they meet guests; sample rooms with the "Jetty pickup" amenity start switched on
+function pickupOf(r){const p=localP.get(r.id)||remoteP.get(r.id);if(p)return{on:!!p.on,fee:+p.fee||0};if(r.pickup)return{on:!!r.pickup.on,fee:+r.pickup.fee||0};return{on:(r.am||[]).includes('pickup'),fee:0}}
+function pickupWhere(r){const i=ISL[r.island]||{};const own=OWN_AIRPORT[i.name]||(i.code==='S'?'Gan International Airport':'');return i.code==='MC'?'the airport or ferry terminal':own?`${own} or the jetty`:'the jetty'}
+function pickupTxt(r){const p=pickupOf(r);return `The host meets you at ${pickupWhere(r)}. `+(p.fee?`${mvr(p.fee)}, paid to the host.`:'Free.')}
+const amList=r=>{const a=(r.am||[]).filter(k=>k!=='pickup');if(pickupOf(r).on)a.push('pickup');return a};
 function tripModes(r){const i=ISL[r.island]||{};const t=TRANS[i.code]||{};const m=[];
  if(/Fly from Malé|flights from Malé|own airport|fly from Malé/i.test(t.air||'')||OWN_AIRPORT[i.name])m.push('Domestic flight + connection');
  if(t.rtl==='yes')m.push('RTL ferry (from the nearest airport or hub)');
@@ -442,7 +451,7 @@ function tripModes(r){const i=ISL[r.island]||{};const t=TRANS[i.code]||{};const 
  if(!m.length)m.push('Speedboat');m.push('Cheapest option');m.push('Fastest option');return m}
 function trFrom(type,r){const i=ISL[r.island]||{};const own=OWN_AIRPORT[i.name]||(i.code==='S'?'Gan International Airport':'');
  return type==='trip'?['Velana International Airport (Malé)','Malé ferry terminal','Hulhumalé']:[own||'Airport serving the island','Island jetty / harbour'].filter((x,k,a)=>a.indexOf(x)===k)}
-function trLabel(t){if(!t||t.type==='none')return'';const st=t.status==='arranged'?' · arranged':' · requested';return t.type==='pickup'?'Pickup on arrival'+st:'Trip from Malé: '+t.mode+st}
+function trLabel(t){if(!t||t.type==='none')return'';const st=t.status==='arranged'?' · arranged':' · requested';return t.type==='pickup'?'Jetty pickup'+(t.fee?' ('+mvr(t.fee)+')':'')+st:'Trip from Malé: '+t.mode+st}
 function gettingThere(id,ward){
  const i=ISL[id];if(!i)return'';const t=TRANS[i.code]||{};const rows=[];
  const own=OWN_AIRPORT[i.name]||(i.code==='S'&&ward==='Gan'?'Gan International Airport':'');
@@ -552,6 +561,7 @@ const AMIC={ac:'M4 8h16M4 12h16M8 16l-2 3M12 16v3M16 16l2 3',wifi:'M3 9a13 13 0 
 const ic=k=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${AMIC[k]||AMIC.wifi}"/></svg>`;
 
 /* ---------- data store ---------- */
+let remoteP=new Map(),localP=new Map(Object.entries(ls.get('kotari.localP',{})));
 let db=null, remoteB=new Map(), localB=new Map(Object.entries(ls.get('kotari.localB',{}))), remoteL=new Map(), localL=new Map(Object.entries(ls.get('kotari.localL',{})));
 const mine=new Set(ls.get('kotari.mine',[]));
 const allB=()=>{const m=new Map(remoteB);for(const[k,v]of localB)m.set(k,v);return[...m.values()]};
@@ -567,7 +577,7 @@ const freeFor=(r,ci,co)=>{const B=blocked(r);return nights(ci,co).every(n=>!B.ha
 
 async function saveDoc(col,id,data){
  if(db){try{await db.doc(col+'/'+id).set(data);return true}catch(e){}}
- const m=col==='bookings'?localB:localL;m.set(id,data);ls.set(col==='bookings'?'kotari.localB':'kotari.localL',Object.fromEntries(m));setSync('local');return false}
+ const m=col==='bookings'?localB:col==='roomprefs'?localP:localL;m.set(id,data);ls.set(col==='bookings'?'kotari.localB':col==='roomprefs'?'kotari.localP':'kotari.localL',Object.fromEntries(m));setSync('local');return false}
 async function updateB(b,f){
  if(localB.has(b.id)||!db){localB.set(b.id,{...b,...f});ls.set('kotari.localB',Object.fromEntries(localB));refresh();return}
  try{await db.doc('bookings/'+b.id).update(f)}catch(e){localB.set(b.id,{...b,...f});ls.set('kotari.localB',Object.fromEntries(localB));refresh()}}
@@ -616,7 +626,7 @@ function roomView(id){
    <p style="margin:0;font-size:17px">${esc(r.desc||'')}</p>
    ${locMap(r)}
    ${gettingThere(r.island,r.ward)}
-   <div><h3 style="margin-bottom:10px">What this place offers</h3><div class="am">${(r.am||[]).map(k=>`<div>${ic(k)}${esc(AM[k]||k)}</div>`).join('')}</div></div>
+   <div><h3 style="margin-bottom:10px">What this place offers</h3><div class="am">${amList(r).map(k=>`<div>${ic(k)}${esc(AM[k]||k)}</div>`).join('')}</div></div>
    <div><h3 style="margin-bottom:8px">House rules</h3><ul class="rules"><li>Show your Maldivian national ID card at check-in</li><li>No smoking indoors</li><li>Please keep noise down after 23:00</li><li>Free cancellation up to 24 hours before check-in</li></ul></div>
   </div></div>
   <aside class="bk" id="bk">
@@ -641,7 +651,7 @@ function roomView(id){
      <legend>Getting there <span class="muted" style="font-weight:400">(optional)</span></legend>
      <div class="pay" id="tr-opts">
       <label><input type="radio" name="tr" value="none" checked><span><b>I’ll make my own way</b></span></label>
-      <label><input type="radio" name="tr" value="pickup"><span><b>Pickup on arrival</b><br><span class="muted">${esc(pickupTxt(r))}</span></span></label>
+      ${pickupOf(r).on?`<label><input type="radio" name="tr" value="pickup"><span><b>Pickup at the jetty</b><br><span class="muted">${esc(pickupTxt(r))}</span></span></label>`:''}
       ${ISL[r.island]?.code==='MC'?'':`<label><input type="radio" name="tr" value="trip"><span><b>Book my trip from Malé</b><br><span class="muted">The mvkotari team books your seats and sends the price on WhatsApp. You pay for transport separately.</span></span></label>`}
      </div>
      <div id="tr-more" class="hide" style="display:grid;gap:10px">
@@ -708,7 +718,7 @@ async function book(r){
  const id=C.ref,n=nights(C.ci,C.co).length,g=+$('#b-g').value;
  const doc={id,room:r.id,owner:r.owner,guest:name,phone,guests:g,ci:C.ci,co:C.co,nights:n,total:r.price*n,note:$('#b-note').value.trim(),pay:'prepaid',payStatus:'review',payRef:$('#b-tref').value.trim(),slip:C.slip,status:'pending',created:Date.now()};
  const trv=document.querySelector('[name=tr]:checked').value;
- if(trv!=='none')doc.transport={type:trv,mode:trv==='trip'?$('#tr-mode').value:'',from:$('#tr-from').value,date:$('#tr-date').value||C.ci,time:$('#tr-time').value,info:$('#tr-info').value.trim(),status:'requested'};
+ if(trv!=='none')doc.transport={type:trv,fee:trv==='pickup'?pickupOf(r).fee:0,mode:trv==='trip'?$('#tr-mode').value:'',from:$('#tr-from').value,date:$('#tr-date').value||C.ci,time:$('#tr-time').value,info:$('#tr-info').value.trim(),status:'requested'};
  const btn=$('#bform button[type=submit]');btn.disabled=true;btn.textContent='Sending…';
  await saveDoc('bookings',id,doc);
  mine.add(id);ls.set('kotari.mine',[...mine]);
@@ -770,7 +780,14 @@ function renderOwner(){
  <div class="kpi"><b>${up.length}</b><span class="muted">confirmed upcoming stay${up.length===1?'':'s'}</span></div>
  <div class="kpi"><b>${mvr(paid)}</b><span class="muted">prepaid and held by mvkotari for you · ${mvr(earn)} confirmed in total</span></div>`;
  $('#reqs').innerHTML=L.length?L.map(b=>bItem(b,true)).join(''):`<div class="empty">No requests yet. Open one of this host’s rooms in another tab and send a booking to watch it arrive here.</div>`;
- $('#occ').innerHTML=my.length?my.map(r=>{const B=blocked(r);let c=0;for(let i=0;i<30;i++)if(B.has(addD(TODAY,i)))c++;return`<div class="orow"><a href="#room-${esc(r.id)}">${esc(r.title)}<span class="muted" style="font-size:13px"> · ${esc(place(r))}</span></a><div class="ob"><i style="width:${Math.round(c/30*100)}%"></i></div><span>${c}/30</span></div>`}).join(''):'<div class="empty">No listings yet.</div>'}
+ $('#occ').innerHTML=my.length?my.map(r=>{const B=blocked(r);let c=0;for(let i=0;i<30;i++)if(B.has(addD(TODAY,i)))c++;const p=pickupOf(r);return`<div class="orow"><a href="#room-${esc(r.id)}">${esc(r.title)}<span class="muted" style="font-size:13px"> · ${esc(place(r))}</span></a><div class="ob"><i style="width:${Math.round(c/30*100)}%"></i></div><span>${c}/30</span></div>
+ <div class="pkrow" data-room="${esc(r.id)}"><label class="pkon"><input type="checkbox" ${p.on?'checked':''} data-pk="on"> Meet guests at ${esc(pickupWhere(r))}</label><label class="pkfee ${p.on?'':'hide'}">Charge <input type="number" min="0" max="5000" step="10" value="${p.fee||0}" data-pk="fee" inputmode="numeric"> MVR <span class="muted">(0 = free)</span></label><button class="btn ghost sm hide" data-pk="save">Save</button></div>`}).join(''):'<div class="empty">No listings yet.</div>'}
+$('#occ').addEventListener('change',e=>{const row=e.target.closest('.pkrow');if(!row)return;if(e.target.dataset.pk==='on')row.querySelector('.pkfee').classList.toggle('hide',!e.target.checked);row.querySelector('[data-pk=save]').classList.remove('hide')});
+$('#occ').addEventListener('input',e=>{const row=e.target.closest('.pkrow');if(row)row.querySelector('[data-pk=save]').classList.remove('hide')});
+$('#occ').addEventListener('click',async e=>{const b=e.target.closest('[data-pk=save]');if(!b)return;const row=b.closest('.pkrow'),id=row.dataset.room;
+ const on=row.querySelector('[data-pk=on]').checked,fee=Math.max(0,Math.min(5000,Math.round(+row.querySelector('[data-pk=fee]').value||0)));
+ b.disabled=true;await saveDoc('roomprefs',id,{on,fee,updated:Date.now()});localP.set(id,{on,fee});ls.set('kotari.localP',Object.fromEntries(localP));
+ b.classList.add('hide');b.disabled=false;toast(on?`Jetty pickup is on${fee?' for '+mvr(fee):', free'}. Guests will see it when they book.`:'Jetty pickup is off. Guests won’t see the option.')});
 $('#osel').onchange=e=>{curOwner=e.target.value;ls.set('kotari.owner',curOwner);renderOwner();badge()};
 $('#reqs').addEventListener('click',e=>{const a=e.target.closest('[data-acc],[data-dec],[data-rcv]');if(!a)return;const id=a.dataset.acc||a.dataset.dec||a.dataset.rcv;const b=allB().find(x=>x.id===id);if(!b)return;a.disabled=true;
  const f=a.dataset.rcv?{payStatus:'received'}:{status:a.dataset.acc?'confirmed':'declined',decided:Date.now()};
@@ -778,17 +795,18 @@ $('#reqs').addEventListener('click',e=>{const a=e.target.closest('[data-acc],[da
 function badge(){const n=allB().filter(b=>b.owner===curOwner&&b.status==='pending').length;const e=$('#obadge');e.textContent=n;e.classList.toggle('hide',!n);const a=allB().filter(b=>b.pay==='prepaid'&&b.payStatus==='review').length,ae=$('#abadge');ae.textContent=a;ae.classList.toggle('hide',!a)}
 
 /* ---------- list your room ---------- */
-$('#l-am').innerHTML=Object.entries(AM).map(([k,v])=>`<label><input type="checkbox" value="${k}" ${['wifi','hot','ac'].includes(k)?'checked':''}>${esc(v)}</label>`).join('');
-function draft(){return{id:'new-'+Date.now().toString(36),title:$('#l-title').value.trim()||'Your listing title',type:$('#l-type').value,island:$('#l-island').value,ward:$('#l-ward').value,bank:$('#l-bank').value,acct:$('#l-acct').value.trim(),price:+$('#l-price').value||0,guests:+$('#l-g').value,bath:$('#l-bath').value,am:[...document.querySelectorAll('#l-am input:checked')].map(i=>i.value),desc:$('#l-desc').value.trim(),ownerName:$('#l-name').value.trim(),ownerPhone:$('#l-phone').value.trim(),isNew:true,pal:['#eef4f2','#14aebd','#ff5a3c'],view:'garden'}}
+$('#l-am').innerHTML=Object.entries(AM).filter(([k])=>k!=='pickup').map(([k,v])=>`<label><input type="checkbox" value="${k}" ${['wifi','hot','ac'].includes(k)?'checked':''}>${esc(v)}</label>`).join('');
+function draft(){return{id:'new-'+Date.now().toString(36),title:$('#l-title').value.trim()||'Your listing title',type:$('#l-type').value,island:$('#l-island').value,ward:$('#l-ward').value,bank:$('#l-bank').value,acct:$('#l-acct').value.trim(),price:+$('#l-price').value||0,guests:+$('#l-g').value,bath:$('#l-bath').value,am:[...document.querySelectorAll('#l-am input:checked')].map(i=>i.value),pickup:{on:$('#l-pick').checked,fee:Math.max(0,Math.round(+$('#l-pfee').value||0))},desc:$('#l-desc').value.trim(),ownerName:$('#l-name').value.trim(),ownerPhone:$('#l-phone').value.trim(),isNew:true,pal:['#eef4f2','#14aebd','#ff5a3c'],view:'garden'}}
 function renderPrev(){$('#lprev').innerHTML=card(draft()).replace('<a ','<div ').replace(/<\/a>$/,'</div>')}
 $('#lform').addEventListener('input',renderPrev);
+$('#l-pick').addEventListener('change',e=>$('#l-pfee-w').classList.toggle('hide',!e.target.checked));
 $('#l-island').addEventListener('change',e=>{fillWards('#l-ward',e.target.value,false);renderPrev()});
 $('#lform').onsubmit=async e=>{e.preventDefault();const d=draft(),err=$('#l-err');
  if(!$('#l-title').value.trim()||!d.ownerName||d.ownerPhone.replace(/\D/g,'').length<7||d.price<100){err.textContent='Add a title, a price of at least MVR 100, your name and a phone number.';return}
  err.textContent='';const pals=[['#eef4f2','#14aebd','#ff5a3c'],['#fbefe6','#0b8a97','#c2850a'],['#e8f1f8','#ff5a3c','#073f56']];
  const doc={...d,owner:'u-'+d.id,pal:pals[Date.now()%3],view:['garden','sea','street'][Date.now()%3],created:Date.now()};delete doc.isNew;
  await saveDoc('listings',d.id,doc);curOwner=doc.owner;ls.set('kotari.owner',curOwner);
- $('#lform').reset();$('#l-island')._sync?.();toast('Your room is live. Here is how it looks to guests.');location.hash='room-'+d.id};
+ $('#lform').reset();$('#l-pfee-w').classList.add('hide');$('#l-island')._sync?.();toast('Your room is live. Here is how it looks to guests.');location.hash='room-'+d.id};
 
 
 /* ---------- map ---------- */
@@ -910,6 +928,7 @@ route();badge();
    const before=new Set(remoteB.keys());remoteB=new Map(s.docs.map(d=>[d.id,{...d.data(),id:d.id}]));
    if(!first)for(const[k,b]of remoteB)if(!before.has(k)&&b.owner===curOwner&&b.status==='pending'&&!mine.has(k))toast(`New booking request from ${b.guest} for ${nice(b.ci)}–${nice(b.co)}`);
    first=false;refresh()},()=>setSync('local'));
+  db.collection('roomprefs').onSnapshot(s=>{remoteP=new Map(s.docs.map(d=>[d.id,d.data()]));for(const k of remoteP.keys())localP.delete(k);ls.set('kotari.localP',Object.fromEntries(localP));refresh()},()=>{});
   db.collection('listings').onSnapshot(s=>{remoteL=new Map(s.docs.map(d=>[d.id,{...d.data(),id:d.id}]));if((location.hash.slice(1)||'explore')==='explore')renderGrid();else if(location.hash.startsWith('#room-')&&!$('#cal'))route()},()=>{});
  }catch(e){clearTimeout(to);setSync('local')}
 })();
