@@ -1,6 +1,6 @@
-# Kotari
+# mvkotari
 
-Kotari is a demo platform for booking rooms by the night in the Maldives, for Maldivians. Hosts can list a room in their home, a guesthouse room or a whole apartment. Guests search by island and ward, check availability, send a booking request and pay by bank transfer or on arrival. Guests and hosts talk on WhatsApp.
+mvkotari is a demo platform for booking rooms by the night in the Maldives, for Maldivians. Hosts can list a room in their home, a guesthouse room or a whole apartment. Guests search by island and ward, check availability, send a booking request and pay by bank transfer or on arrival. Guests and hosts talk on WhatsApp.
 
 All prices are in MVR. The listings, hosts and existing bookings in this build are sample data.
 
